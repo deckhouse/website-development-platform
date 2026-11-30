@@ -4,15 +4,14 @@ description: Install Deckhouse Development Portal with internal, external, or ma
 weight: 11
 ---
 
-Deckhouse Development Portal (DDP) is installed by the `development-platform` module in a Deckhouse Platform cluster. Before installing it, check the [resource requirements](resource-requirements/).
+This page describes the minimum configuration that starts Deckhouse Development Portal (DDP)
+and the ways to connect PostgreSQL, Redis and ClickHouse.
+Before you start, check that the cluster meets the [system requirements of the module](/modules/development-platform/)
+and allocate resources according to the [compute resource requirements](resource-requirements/).
 
-Managed instances are recommended for [demo installations](#installation-with-managed-instances); [external instances](#installation-with-external-instances) are recommended for production. [Internal instances](#installation-with-internal-instances) are available as a separate installation option.
-
-Set `managed`, `external` or `internal` separately for PostgreSQL, Redis and ClickHouse; modes can be combined.
+Managed instances are recommended for demo installations; external instances are recommended for production. Internal instances are available as a separate installation option.
 
 The `postgres.mode`, `redis.mode` and `clickhouse.mode` parameters are required and have no default value. Without them, installation and upgrade fail settings validation.
-
-ClickHouse stores the historical data of the portal. To run without features that require ClickHouse, explicitly set `clickhouse.mode: external` and leave `clickhouse.host` empty, as described [below](#running-without-clickhouse).
 
 ## Installation with managed instances
 
@@ -51,9 +50,12 @@ spec:
   enabled: true
 ```
 
-If a module is not enabled, the portal is not installed, and the `development-platform` module status shows an error with the name of the module to enable.
+If a required module is not enabled, DDP installation fails with an error naming the module to enable.
 
-Minimum portal configuration for a demo installation:
+### Enabling the module
+
+To install DDP, enable the `development-platform` module with ModuleConfig.
+The minimum configuration sets the super administrator, the encryption key and the deployment mode of PostgreSQL, Redis and ClickHouse:
 
 ```yaml
 apiVersion: deckhouse.io/v1alpha1
@@ -65,16 +67,23 @@ spec:
   version: 2
   settings:
     rbac:
-      superAdminEmail: admin@deckhouse.io
+      superAdminEmail: admin@deckhouse.io # Email of the user with full access to the platform configuration. Can be changed at any time.
     security:
-      secretKey: "16charssecretkey"
+      secretKey: "16charssecretkey" # Key that encrypts stored credentials: 16, 24 or 32 printable ASCII characters. Replace the example value with your own key.
     postgres:
-      mode: managed
+      mode: managed # Deployment mode: managed, external or internal. Required for postgres, redis and clickhouse.
     redis:
       mode: managed
     clickhouse:
       mode: managed
 ```
+
+The web interface address is built from the `publicDomainTemplate` cluster parameter and the `domain.prefix` module parameter, `ddp` by default.
+For example, with `publicDomainTemplate: "%s.example.com"` the web interface opens at `https://ddp.example.com`.
+To use another domain, set the `domain.useCustomDomain` and `domain.customDomain` parameters.
+All parameters are listed in the [module settings](/modules/development-platform/configuration.html).
+
+### Configuring instance resources
 
 With `mode: managed`, the connection host and port are resolved automatically. The `host`, `port` and `image` parameters are not used in this mode.
 
@@ -89,23 +98,30 @@ Example of PostgreSQL resource settings:
         className: default
         cpu:
           cores: 2
-          coreFraction: 50              # For redis and clickhouse, a string, for example "50%".
+          coreFraction: 50          # For redis and clickhouse, a string, for example "50%"
         memory:
           size: 2Gi
         persistentVolumeClaim:
           size: 20Gi
-          storageClassName: replicated  # Optional, the cluster default StorageClass is used by default.
+          storageClassName: replicated  # Optional, the cluster default StorageClass is used by default
 ```
 
 The disk size can only be increased, and only if the StorageClass supports volume expansion.
 
 ## Installation with external instances
 
-For production, connect existing PostgreSQL, Redis and ClickHouse instances with `mode: external`. The sections are independent: the other services can explicitly use `internal` or `managed`.
+The `postgres`, `redis` and `clickhouse` sections switch each component to an external instance with `mode: external`.
+The sections are independent: you can connect only some of the components and set `mode: internal` or `mode: managed` for the rest.
+
+The `tls.mode` parameter in the `postgres`, `redis` or `clickhouse` section sets the encryption of the connection to an external instance:
+
+- `Disabled`: connection without encryption, the default value;
+- `Encrypt`: TLS without verification of the server certificate;
+- `Verify`: TLS with verification of the certificate chain by `tls.caCertificate` and of the server name by `host`. Set the PEM-encoded CA certificate of the server in `tls.caCertificate`: DDP trusts only this certificate and does not use the system CAs.
 
 ### Connecting external PostgreSQL
 
-To use an external PostgreSQL instance, specify connection parameters in the `postgres` section:
+To use an external PostgreSQL instance, specify the connection parameters in the `postgres` section:
 
 ```yaml
 apiVersion: deckhouse.io/v1alpha1
@@ -122,11 +138,17 @@ spec:
       secretKey: "16charssecretkey"
     postgres:
       mode: external
-      host: postgres.example.com  # PostgreSQL server hostname or IP address.
-      port: 5432                  # PostgreSQL port (default 5432).
+      host: postgres.example.com  # Hostname or IP address of the PostgreSQL server.
+      port: 5432                  # PostgreSQL port.
       database: ddp               # Database name.
-      username: ddp_user          # Connection username.
-      password: secure_password   # Connection password.
+      username: ddp_user          # Username for the connection.
+      password: secure_password   # Password for the connection.
+      tls:
+        mode: Verify              # TLS mode: Disabled, Encrypt or Verify.
+        caCertificate: |          # PEM-encoded CA certificate of the server. Required with mode: Verify.
+          -----BEGIN CERTIFICATE-----
+          ...
+          -----END CERTIFICATE-----
     redis:
       mode: internal
     clickhouse:
@@ -135,17 +157,17 @@ spec:
 
 #### pg_trgm extension
 
-The portal requires the PostgreSQL `pg_trgm` extension. If you use an external PostgreSQL instance, enable it before starting DDP: connect to the database as a user with permission to create extensions and run:
+DDP requires the PostgreSQL `pg_trgm` extension.
+For PostgreSQL deployed in the cluster, the module creates the extension automatically.
+For external PostgreSQL, create it before starting DDP: connect to the database as a user with the privilege to create extensions and run the command:
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 ```
 
-If you deploy the built-in or managed PostgreSQL instance, the extension is created automatically.
-
 ### Connecting external Redis
 
-To use an external Redis instance, specify connection parameters in the `redis` section:
+To use an external Redis instance, specify the connection parameters in the `redis` section:
 
 ```yaml
 apiVersion: deckhouse.io/v1alpha1
@@ -160,21 +182,68 @@ spec:
       superAdminEmail: admin@deckhouse.io
     security:
       secretKey: "16charssecretkey"
-    redis:
-      mode: external
-      host: redis.example.com       # Redis server hostname or IP address.
-      port: 6379                    # Redis port (default 6379).
-      database: "0"                 # Redis database index (default "0").
-      password: redis_password      # Connection password (optional; leave empty if Redis has no password).
     postgres:
       mode: internal
+    redis:
+      mode: external
+      host: redis.example.com       # Hostname or IP address of the Redis server.
+      port: 6379                    # Redis port.
+      database: "0"                 # Redis database index.
+      username: ""                  # Redis ACL username. Leave empty to authenticate with the password only.
+      password: redis_password      # Password for the connection. Leave empty if Redis has no password.
     clickhouse:
       mode: internal
 ```
 
-If Redis uses ACL users, set the username in the `redis.username` parameter. With an empty value, DDP authenticates with the password only.
+### Connecting external ClickHouse
 
-### Full example with external instances
+ClickHouse stores the historical data of the platform, such as the history of entity property changes.
+To run without the features that require ClickHouse, set `mode: external` and leave `host` empty.
+The rest of the platform works without changes.
+
+To use an external ClickHouse instance, specify the connection parameters in the `clickhouse` section:
+
+```yaml
+apiVersion: deckhouse.io/v1alpha1
+kind: ModuleConfig
+metadata:
+  name: development-platform
+spec:
+  enabled: true
+  version: 2
+  settings:
+    rbac:
+      superAdminEmail: admin@deckhouse.io
+    security:
+      secretKey: "16charssecretkey"
+    postgres:
+      mode: internal
+    redis:
+      mode: internal
+    clickhouse:
+      mode: external
+      host: clickhouse.example.com  # Hostname or IP address of the ClickHouse server.
+      port: 9000                    # ClickHouse native protocol port.
+      database: ddp                 # Database name.
+      username: ddp_user            # Username for the connection.
+      password: secure_password     # Password for the connection.
+```
+
+To connect over TLS, set `port` to the secure native protocol port of the server, for example `9440`.
+
+#### Creating the ClickHouse database
+
+DDP applies schema migrations to the database from the `database` parameter but does not create the database itself.
+
+With `mode: internal` and `mode: managed`, the module creates the database automatically on every backend start if it does not exist.
+
+With `mode: external`, create the database before starting DDP:
+
+```sql
+CREATE DATABASE IF NOT EXISTS ddp;
+```
+
+### Complete example with external instances
 
 Example configuration with connections to external PostgreSQL, Redis and ClickHouse instances:
 
@@ -215,7 +284,7 @@ spec:
 
 ## Installation with internal instances
 
-With `mode: internal`, the module deploys PostgreSQL, Redis and ClickHouse in the cluster. Enable `development-platform` with [ModuleConfig](/products/kubernetes-platform/documentation/v1/reference/api/cr.html#moduleconfig), specifying the super administrator, the encryption key and the mode of each service:
+With `mode: internal`, the module deploys PostgreSQL, Redis and ClickHouse in the cluster. Explicitly select this mode for each service:
 
 ```yaml
 apiVersion: deckhouse.io/v1alpha1
@@ -227,165 +296,49 @@ spec:
   version: 2
   settings:
     rbac:
-      superAdminEmail: admin@deckhouse.io # Superadministrator email with full access to portal configuration. Can be changed at any time.
+      superAdminEmail: admin@deckhouse.io # Email of the user with full access to the platform configuration. Can be changed at any time.
     security:
-      secretKey: "16charssecretkey" # Encryption key: 16, 24 or 32 printable ASCII characters. Replace the example with your own key.
+      secretKey: "16charssecretkey" # Key that encrypts stored credentials: 16, 24 or 32 printable ASCII characters. Replace the example value with your own key.
     postgres:
-      mode: internal
+      mode: internal # Deployment mode: internal, external or managed. Required for postgres, redis and clickhouse.
     redis:
       mode: internal
     clickhouse:
       mode: internal
 ```
 
-The web interface address is built from the `publicDomainTemplate` cluster parameter and the `domain.prefix` module parameter, `ddp` by default. For example, with `publicDomainTemplate: "%s.example.com"`, the web interface is available at `https://ddp.example.com`. To use another domain, set `domain.useCustomDomain` and `domain.customDomain`. All parameters are listed in the [module settings](/modules/development-platform/configuration.html).
+The module deploys one instance of each service with a persistent volume in the default StorageClass: `5Gi` for PostgreSQL and Redis, `10Gi` for ClickHouse.
 
-This option deploys services through the module itself, without managed operators.
+### Installing PostgreSQL, Redis and ClickHouse from a private registry
 
-### Configuring internal instances (optional)
+With `mode: internal`, the module deploys PostgreSQL, Redis and ClickHouse in the cluster from public images.
+To pull the images from a private container registry:
 
-To pull internal PostgreSQL, Redis and ClickHouse images from a private registry, create a Secret of the `kubernetes.io/dockerconfigjson` type with the registry credentials in the `d8-development-platform` namespace. Set the images in the `image` parameters and the Secret name in `additionalImagePullSecrets`:
+1. Create a Secret of the `kubernetes.io/dockerconfigjson` type with the registry credentials in the `d8-development-platform` namespace.
+1. Set the images in the `image` parameters and the Secret name in the `additionalImagePullSecrets` parameter:
 
-```yaml
-apiVersion: deckhouse.io/v1alpha1
-kind: ModuleConfig
-metadata:
-  name: development-platform
-spec:
-  enabled: true
-  version: 2
-  settings:
-    rbac:
-      superAdminEmail: admin@deckhouse.io
-    security:
-      secretKey: "16charssecretkey"
-    postgres:
-      mode: internal
-      image: registry.example.com/postgres:16.3  # PostgreSQL image from a private container registry.
-    redis:
-      mode: internal
-      image: registry.example.com/redis:7.4.0    # Redis image from a private container registry.
-    clickhouse:
-      mode: internal
-      image: registry.example.com/clickhouse/clickhouse-server:24.3
-    additionalImagePullSecrets:
-      - "custom-registry-secret"                 # (optional) additional secrets for private container registry access.
-```
-
-## ClickHouse
-
-ClickHouse stores historical data, such as the history of entity property changes. Select `internal` for an instance deployed by the module, `managed` to create an instance with the `managed-clickhouse` module, or `external` to connect to an existing server. Use an external instance for production.
-
-### Internal ClickHouse instance
-
-To deploy ClickHouse as part of the module, explicitly set `clickhouse.mode: internal`. The following example pulls the image from a private registry; first create the `custom-registry-secret` Secret with the registry credentials in the `d8-development-platform` namespace. The `host` parameter is not used in this mode:
-
-```yaml
-apiVersion: deckhouse.io/v1alpha1
-kind: ModuleConfig
-metadata:
-  name: development-platform
-spec:
-  enabled: true
-  version: 2
-  settings:
-    rbac:
-      superAdminEmail: admin@deckhouse.io
-    security:
-      secretKey: "16charssecretkey"
-    clickhouse:
-      mode: internal
-      database: ddp                  # Database name, created on the first server start.
-      username: default              # Connection username.
-      password: clickhouse_password  # Password the in-cluster server is created with.
-      image: registry.example.com/clickhouse/clickhouse-server:24.3  # (optional) image from a private container registry.
-    postgres:
-      mode: internal
-    redis:
-      mode: internal
-    additionalImagePullSecrets:
-      - custom-registry-secret
-```
-
-In this mode, the portal deploys one ClickHouse instance with `10Gi` of persistent storage. The database is created on the first start with an empty volume. After restoring data from a backup or changing the `database` parameter, create the database manually as described [below](#creating-the-clickhouse-database).
-
-### External ClickHouse instance
-
-To use an external ClickHouse instance, set `mode: external` and the connection parameters:
-
-```yaml
-apiVersion: deckhouse.io/v1alpha1
-kind: ModuleConfig
-metadata:
-  name: development-platform
-spec:
-  enabled: true
-  version: 2
-  settings:
-    rbac:
-      superAdminEmail: admin@deckhouse.io
-    security:
-      secretKey: "16charssecretkey"
-    clickhouse:
-      mode: external
-      host: clickhouse.example.com  # ClickHouse server hostname or IP address.
-      port: 9000                    # ClickHouse native protocol port (default 9000).
-      database: ddp                 # Database name.
-      username: ddp_user            # Connection username.
-      password: secure_password     # Connection password.
-    postgres:
-      mode: internal
-    redis:
-      mode: internal
-```
-
-{{< alert level="warning" >}}
-Create the database before connecting an external instance: the portal applies schema migrations but does not create the database itself.
-{{< /alert >}}
-
-### Creating the ClickHouse database
-
-With `mode: managed`, the module creates the database automatically.
-
-When connecting an external instance, create the database before starting DDP. Replace `ddp` with the value of `clickhouse.database`:
-
-```sql
-CREATE DATABASE IF NOT EXISTS ddp;
-```
-
-With `mode: internal`, the database is created on the first start with an empty volume. If the volume already contains data or you change the `database` parameter, create the database manually. Replace `ddp` with the database name:
-
-```shell
-d8 k -n d8-development-platform exec clickhouse-0 -c clickhouse -- \
-  sh -c 'clickhouse-client --user "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD" --query "CREATE DATABASE IF NOT EXISTS ddp"'
-```
-
-### Running without ClickHouse
-
-To run the portal without ClickHouse, set `mode: external` and leave the `host` parameter empty:
-
-```yaml
-    clickhouse:
-      mode: external
-      host: ""
-```
-
-In this case, the features that depend on ClickHouse are unavailable: for example, the history of entity property changes is not saved.
-
-### Data delivery to ClickHouse
-
-The portal workers deliver data from PostgreSQL to ClickHouse and clean it up afterwards, so at least one running worker is required to transfer data. Delivery parameters are set in the `clickhouse.replication` section, the property history retention period and the cleanup interval are set in the `clickhouse.propertyHistory` section.
-
-## Changing the encryption key
-
-DDP encrypts stored credentials with the key from the `security.secretKey` parameter. Replacing the key without re-encryption makes stored data unavailable.
-
-To change the key:
-
-1. In the DDP web interface, open "Administration" → "Credentials" and click "Rotate encryption key". The button is available to users with the `rotate:encryption-key` permission.
-1. Enter the current key in "Old encryption key" and the new key in "New encryption key", then click "Re-encrypt".
-1. Check that the results table has no records in the "Failed" column.
-1. Set the new key in the `security.secretKey` parameter of ModuleConfig `development-platform`. The DDP pods restart automatically.
-
-Stored credentials are unavailable between re-encryption and the pod restart with the new key. Changing the key invalidates current user sessions.
-The full procedure and operation results are described in the [key rotation guide](security/encryption-key-rotation/).
+   ```yaml
+   apiVersion: deckhouse.io/v1alpha1
+   kind: ModuleConfig
+   metadata:
+     name: development-platform
+   spec:
+     enabled: true
+     version: 2
+     settings:
+       rbac:
+         superAdminEmail: admin@deckhouse.io
+       security:
+         secretKey: "16charssecretkey"
+       postgres:
+         mode: internal
+         image: registry.example.com/postgres:16.3
+       redis:
+         mode: internal
+         image: registry.example.com/redis:7.4.0
+       clickhouse:
+         mode: internal
+         image: registry.example.com/clickhouse/clickhouse-server:24.3
+       additionalImagePullSecrets:
+         - custom-registry-secret
+   ```
