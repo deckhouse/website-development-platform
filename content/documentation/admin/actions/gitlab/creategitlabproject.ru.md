@@ -1,5 +1,5 @@
 ---
-title: CreateGitlabProjecte
+title: CreateGitlabProject
 weight: 20
 ---
 

@@ -60,6 +60,10 @@ The portal:
 1. Commits the changes and pushes the commit to the branch `merge_request_spec.source_branch` of the target project. The push is not forced: if this branch already exists in the target project and contains commits that are not in `merge_request_spec.target_branch`, the action fails.
 1. Creates an MR in the target project according to `merge_request_spec` by sending a POST request to the GitLab API.
 
+### Response
+
+The action response is the object of the created GitLab merge request with the `iid`, `web_url`, `state` and other fields. The fields are available in subsequent process elements, for example `{{ .response.web_url }}`.
+
 ### Note
 
 The action performs a POST request to the URL: `/api/v4/projects/:id/merge_requests`.

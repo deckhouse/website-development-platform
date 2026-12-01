@@ -21,6 +21,9 @@ Interface strings are in `images/frontend/src/locales/` (`en` and `ru`): form fi
 
 Write new pages and release notes only in Russian (`.ru.md`). Add the English version only when the user asks for it.
 
+When you change a Russian page that has an English version (`.md`), update the English page in the same change so that both have the same structure and facts.
+If the Russian page links to a page that has no English version, keep the fact in the English page as text without a link: the English site has no such page.
+
 ## Release notes
 
 - When you document a feature, also add it to the release notes of the latest version in `content/documentation/release-notes/`, unless the user says otherwise.

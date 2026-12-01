@@ -1,6 +1,6 @@
 ---
 title: Role model
-description: Roles, permissions, bindings, ownership, and access control in Deckhouse Development Portal.
+description: Roles, permissions, role bindings, object ownership, and access control in Deckhouse Development Portal.
 weight: 20
 ---
 
@@ -12,9 +12,9 @@ The role model is implemented in DDP Backend and uses a PostgreSQL database to s
 
 The role model consists of the following components:
 
-- A permission corresponds to a specific action in DDP.
-- A role combines a set of permissions.
-- A role binding associates a role with users or teams.
+- "Permission": corresponds to a specific action in DDP.
+- "Role": combines a set of permissions.
+- "Role binding": associates a role with users or teams.
 
 Each DDP object has its own permissions, roles, and role bindings. Global roles, permissions, and role bindings allow operations at the portal level.
 
@@ -101,8 +101,8 @@ Dashboards:
 - `read:dashboards` — view dashboards.
 - `update:dashboards` — edit dashboards.
 - `delete:dashboards` — delete dashboards.
-- `create:page-dashboards` — add dashboards to the "Administration", "Catalog", and "Self-Service" pages.
-- `delete:page-dashboards` — remove dashboards from the "Administration", "Catalog", and "Self-Service" pages.
+- `create:page-dashboards` — add dashboards to the "Administration", "Catalog", and "Self-service" pages.
+- `delete:page-dashboards` — remove dashboards from the "Administration", "Catalog", and "Self-service" pages.
 
 MCP:
 
@@ -112,6 +112,26 @@ MCP:
 - `edit:mcp-collections` — create, edit, and delete MCP collections.
 - `read:mcp-tools` — view custom MCP tools.
 - `edit:mcp-tools` — create, edit, and delete custom MCP tools.
+
+AI agents and skills:
+
+- `use:ai-agents` — use available agents in the chat, widget, and process.
+- `read:ai-agents`, `edit:ai-agents` — view and manage agent connections and agent sources.
+- `read:ai-agent-runs`, `cancel:ai-agent-runs` — view and stop your own runs.
+- `read:ai-provider-templates`, `edit:ai-provider-templates`, `use:ai-provider-templates` — view, manage, and use AI provider templates.
+- `read:agent-skills`, `edit:agent-skills` — view and manage skills.
+- `read:agent-skill-sources`, `edit:agent-skill-sources` — view and manage skill sources.
+- `read:ai-statistics` — view overall AI usage statistics.
+
+Workspaces:
+
+- `create:workspaces`, `read:workspaces` — create and view workspaces.
+- `update:workspaces` — start and update workspaces and open the IDE.
+- `cancel:workspaces` — stop workspaces and abort operations.
+- `delete:workspaces` — delete workspaces, including during another operation.
+- `create:workspace-templates`, `read:workspace-templates`, `edit:workspace-templates`, `use:workspace-templates` — create, view, edit, and use templates.
+- `read:workspace-template-sources`, `edit:workspace-template-sources` — view and manage template sources.
+- `read:workspace-policy`, `edit:workspace-policy` — view and change installation limits.
 
 External services:
 
@@ -135,6 +155,8 @@ Processes:
 - `delete:processes` — delete processes.
 - `control:processes` — run, pause, resume, stop, retry, and delete process instances for entities.
 
+The ["Call process"](../processes/overview/#call-conditions) step runs a process on behalf of the initiator of the parent run: the initiator needs `control:processes` globally, on the resource of the called process entity, or on the entity itself. A permission on the called process itself is not required. The "AI agent" step with a [new workspace for the duration of the step](../processes/overview/#step-in-a-workspace) requires the initiator to have the global `create:workspaces` permission and the right to use the workspace template.
+
 Teams:
 
 - `create:teams` — create teams.
@@ -152,7 +174,7 @@ Datasets:
 Home page mapping rules:
 
 - `create:home-mapping-sets` — create home page mapping sets.
-- `update:home-mapping-sets` — edit home page mapping sets, select the default set, and enable or disable the home page.
+- `update:home-mapping-sets` — edit home page mapping sets, select the default set, and configure mappings from the resource page.
 - `delete:home-mapping-sets` — delete home page mapping sets.
 
 Microservice templates:
@@ -167,6 +189,14 @@ Tags:
 - `create:tags` — create tags.
 - `update:tags` — edit tags.
 - `delete:tags` — delete tags.
+
+Global variables:
+
+- `create:global-variables` — create global variable sets.
+- `update:global-variables` — edit global variable sets.
+- `delete:global-variables` — delete global variable sets.
+
+All users can view global variables.
 
 System alerts:
 
@@ -183,13 +213,13 @@ Icons:
 User credential types:
 
 - `edit:user-access-credentials-types` — create, edit, and delete credential types; configure the Vault integration, including viewing and changing the configuration and testing the connection.
-- `rotate:encryption-key` — rotate the encryption key. For details, see [Encryption key rotation](../encryption-key-rotation/).
+- `rotate:encryption-key` — rotate the encryption key. For details, see [Encryption key rotation](encryption-key-rotation/).
 
 Users:
 
-- `edit:users` — create, block, unblock, and delete users.
-- `create:users` — the permission is listed in the role form, but the portal does not check it. Creating users requires `edit:users`.
-- `impersonate:users` — start and end user impersonation. For details, see [Impersonation](../impersonation/).
+- `edit:users` — create, block, unblock, and delete users, manage AI providers of service accounts, and view AI providers of all users. You cannot delete or block your own account, even as a super administrator.
+- `create:users` — the permission is listed among the role permissions, but the portal does not check it. Creating users requires `edit:users`.
+- `impersonate:users` — start and end user impersonation. For details, see [Impersonation](impersonation/).
 
 Roles and role bindings:
 
@@ -198,7 +228,11 @@ Roles and role bindings:
 
 Audit logs:
 
-- `read:audit-logs` — view audit logs and export them to CSV. For details, see [Audit logs](../audit-logs/).
+- `read:audit-logs` — view audit logs and export them to CSV. For details, see [Audit logs](audit-logs/).
+
+License:
+
+- `update:product-license` — view the license status, install and replace the license key, select the resources used to count services, and receive license status warnings.
 
 {{< alert level="info" >}}
 The `update:team-variables` permission allows users to edit variables only for teams of which they are members. Even a super administrator cannot change variables for a team to which they do not belong.
@@ -209,8 +243,8 @@ The `update:team-variables` permission allows users to edit variables only for t
 Permissions with the `view:` prefix control access to sections of the portal interface:
 
 - `view:admin-page` — access the "Administration" section.
-- `view:self-service-page` — access the "Self-Service" section.
-- `view:ai-page` — access the "AI" section.
+- `view:self-service-page` — access the "Self-service" section.
+- `view:ai-page` — access the "AI" section. To work with the AI assistant, a user needs access to at least one enabled agent through `use:ai-agents`, `use:ai-agent`, or ownership when `owner-is-admin` is enabled.
 
 {{< alert level="info" >}}
 Without the corresponding `view:` permission, a user cannot see a section in the navigation menu even if they have other permissions for objects in that section.
@@ -255,20 +289,97 @@ Some object types have additional permissions:
 - `sync:datasource` — synchronize a specific data source.
 - `run:widget-action` — run actions of a specific widget.
 
+#### AI PDLC
+
+AI PDLC changes use the global permissions `read:pdlc-changes`, `create:pdlc-changes`, `cancel:pdlc-changes`, and `delete:pdlc-changes`. For an individual change, `read:pdlc-change`, `cancel:pdlc-change`, and `delete:pdlc-change` are available.
+
+The author gets access to their change as its owner when the `owner-is-admin` setting is enabled. The addressee of a decision can read the related change and its specification, and the addressee of a release decision can read the release page. Access to a change does not open the author's chat and IDE.
+
+Creating a change also requires `read:entities`, `create:workspaces`, `use:workspace-templates`, and `use:ai-agents`. These permissions, together with `create:pdlc-changes`, are included in the global role "Пользователи AI PDLC" created by the "AI PDLC" dataset. To view applications, releases, and metrics, the right to read the application entity is sufficient.
+
+The "Cycle settings" page and the AI PDLC policy are controlled by global permissions:
+
+- `read:pdlc-policy` — view cycle settings, slot bindings, and policy rules.
+- `edit:pdlc-policy` — change cycle settings, the AI PDLC account, slot bindings, and policy rules.
+
+Opening the page also requires `view:ai-page`. Rolling back a release requires `control:processes` on the application. The permissions of the AI PDLC account and other participants are described in the "Access" section of the AI PDLC setup guide.
+
 #### MCP collections
 
-For MCP collections:
+The following permissions apply to a specific MCP collection:
 
-- `use:mcp-collections` — call collection tools in the AI assistant and through the portal MCP server.
+- `read:mcp-collection` — view the collection.
+- `edit:mcp-collection` — edit and delete the collection.
+- `use:mcp-collection` — call collection tools in the AI assistant, in agent runs, and through the portal MCP server.
 - `edit:role-bindings` — edit role bindings for the collection.
 
+The global `use:mcp-collections` permission allows using all collections. For an object role with the right to use a collection, use the "MCP collection user" preset.
+
+A specific MCP server uses `read:mcp-server`, `edit:mcp-server`, and `edit:role-bindings`; a custom MCP tool uses `read:mcp-tool`, `edit:mcp-tool`, and `edit:role-bindings`. Access to calling their tools is granted only through collections.
+
+#### AI provider templates
+
+A specific template uses `read:ai-provider-template`, `edit:ai-provider-template`, `use:ai-provider-template`, and `edit:role-bindings`. The global `use:ai-provider-templates` permission allows using templates at the installation level. For an object role with the right to use a template, use the "Provider template user" preset.
+
+#### AI agents
+
+A specific connection uses `read:ai-agent`, `edit:ai-agent`, `use:ai-agent`, and `edit:role-bindings`. An agent source uses `read:ai-agent-source`, `edit:ai-agent-source`, and `edit:role-bindings`.
+
+Using an agent is not limited to its owner: grant `use:ai-agent` to the required users or teams through a role binding, for example, with a role created from the "Agent user" preset. Ownership and membership in the owner team grant permissions when the `owner-is-admin` setting is enabled.
+
+#### Agent skills
+
+A skill uses `read:agent-skill`, `edit:agent-skill`, and `edit:role-bindings`. A skill source uses `read:agent-skill-source`, `edit:agent-skill-source`, and `edit:role-bindings`.
+
+A skill assigned to an agent does not grant additional permissions. Reading a skill during a run requires the `curated_get_skill` tool, available through the MCP collections of the agent and of the user who starts the run.
+
+#### Workspaces and templates
+
+The following permissions can be granted on an individual object:
+
+| Object | Permissions |
+| --- | --- |
+| Workspace | `read:workspace`, `update:workspace`, `cancel:workspace`, `delete:workspace`, `edit:role-bindings` |
+| Template | `read:workspace-template`, `edit:workspace-template`, `use:workspace-template`, `edit:role-bindings` |
+| Template source | `read:workspace-template-source`, `edit:workspace-template-source`, `edit:role-bindings` |
+
+`update:workspace` allows starting and updating the workspace and opening the IDE, `cancel:workspace` allows stopping it and aborting an operation, and `delete:workspace` allows deleting it, including during another operation. "Mark as deleted" requires the global `delete:workspaces` and `view:admin-page` permissions. Retrying an operation also checks the permission for that operation type. Creating a workspace always requires the global `create:workspaces` permission and the right to use the selected template.
+
+Your own workspaces are available on the home page without `view:ai-page`. This permission is required to open the "AI" section with its settings and the shared workspace table.
+
+Attaching a workspace to a chat and running process tasks require the user's own workspace. A process also requires the workspace to be bound to its entity.
+
+Publishing ports, changing their access level, and unpublishing them are available to the owner with the right to update the workspace. The same restriction applies to opening apps with the "Owner only" access level. Apps with the "DDP users" access level are available to any signed-in user who is not blocked, and "Public" apps are available without signing in; opening these links does not require permissions on the workspace card. The template limits the allowed port publication level.
+
+For other objects (actions, automations, processes, webhooks, widgets, dashboards, external services, and so on):
+
+- `read:[object-type]` — view the object.
+- `update:[object-type]` — edit the object.
+- `delete:[object-type]` — delete the object.
+- `edit:role-bindings` — edit role bindings for the object.
+
+### Action run records
+
+Permissions on an action run record are checked against the object it belongs to: the entity, its resource, or the action. The super administrator and global permissions work as usual.
+
+| Operation | Process record | Record of an action run for an entity | Record of an action run without an entity |
+| --- | --- | --- | --- |
+| Viewing the record and seeing it in the list | `read:entities` globally or on the resource, `read:entity`, entity ownership | `read:entities` globally or on the resource, `read:entity`, entity ownership | `read:actions` globally, `read:action` on the action |
+| Canceling, rerunning, and deleting | `control:processes` globally, on the resource, or on the entity | `run:actions` globally, on the resource, or on the entity | `run:actions` globally, `run:action` on the action |
+
+The run initiator and approvers always see the record, for example, in the "My Activities" panel, but they can manage it only with the permissions from the table. Only a user from the list of [approvers](../actions/overview/#approval) can approve a run, and only the initiator can delete a temporary response.
+
+Without the required permission, the record management buttons are inactive.
+
 ## Permission check hierarchy
+
+Before checking permissions, DDP Backend verifies that the objects in the request path belong to each other: the entity belongs to the specified resource, and the process run belongs to the specified entity and resource. Otherwise, the request is rejected with the `404` code, including for a super administrator. As a result, a permission on one resource, such as `control:processes`, does not apply to entities and process runs of another resource.
 
 The role model is hierarchical. When processing a request, DDP Backend checks access rights in a specific order. For example, to determine whether a user can edit a specific entity, the backend performs the following checks:
 
 ### 1. Super administrator
 
-- Check whether the user is a super administrator. If so, stop further checks.
+- Check whether the user is a super administrator. If so, no further checks are performed.
 
 ### 2. Global roles
 
@@ -316,8 +427,8 @@ When `ownerIsAdmin` is enabled, an object owner receives all administrator permi
 
 The `ownerIsAdmin` option controls access rights for object owners.
 
-- "Enabled (`true`)" — object owners receive full administrator permissions for their objects.
-- "Disabled (`false`)" — object owners receive no automatic permissions; roles alone control access.
+- "Enabled (`true`)": object owners receive full administrator permissions for their objects.
+- "Disabled (`false`)": object owners receive no automatic permissions; roles alone control access.
 
 {{< alert level="info" >}}
 A portal administrator must configure `ownerIsAdmin` in the configuration file. The option is disabled by default.
@@ -486,6 +597,7 @@ The portal provides role presets for common access scenarios.
   - `read:datasources`, `read:entities`, `read:external-services`.
   - `read:processes`, `read:resource-relations`, `read:resources`.
   - `read:seeds`, `read:system-alerts`, `read:template-packs`, `read:trusted-certificates`, `read:webhooks`.
+  - `read:ai-provider-templates`, `read:agent-skills`, `read:agent-skill-sources`.
   - `read:widgets`, `read:workflows`.
   - `read:mcp-collections`, `read:mcp-servers`, `read:mcp-tools`.
   - `read:audit-logs`, `view:admin-page`, `view:ai-page`, `view:self-service-page`.
@@ -501,15 +613,20 @@ The portal provides role presets for common access scenarios.
   - `update:team-variables`.
 - Purpose: developers who need to view information and run actions but do not need to create, edit, or delete objects. Developers see only entities to which role bindings at the resource or entity level grant them access.
 
+The "Developer" preset also includes `view:ai-page`, `use:ai-agents`, viewing agents, AI provider templates, and MCP, viewing and stopping your own runs, reading the MCP call log, `create:workspaces`, `read:workspace-templates`, and `use:workspace-templates`. Access to your own workspaces is granted through ownership when `owner-is-admin` is enabled; global permissions to manage all workspaces are not included in the preset. MCP tools and the use of AI providers from templates are granted separately.
+
 ##### "Platform engineer" preset
 
 - Type: `Global`.
 - Permissions:
   - Catalog: all permissions for resources, resource relations, and entities, including `update:resources-order`.
-  - "Self-Service" page: `view:self-service-page` and all permissions for actions, automations, dashboards, data sources, webhooks, workflows, processes, and widgets, including `run:actions`, `sync:datasources`, `control:processes`, `run:widget-actions`, `create:page-dashboards`, and `delete:page-dashboards`.
+  - "Self-service" page: `view:self-service-page` and all permissions for actions, automations, dashboards, data sources, webhooks, workflows, processes, and widgets, including `run:actions`, `sync:datasources`, `control:processes`, `run:widget-actions`, `create:page-dashboards`, and `delete:page-dashboards`.
   - `update:team-variables`.
-  - "AI" page: `view:ai-page`, `read:mcp-collections`, `edit:mcp-collections`, `read:mcp-servers`, `edit:mcp-servers`, `read:mcp-tools`, and `edit:mcp-tools`.
-- Purpose: engineers who configure the portal, including processes, data sources, and dashboards.
+  - "AI" page: the permissions of "Developer"; managing agents, agent sources, and AI provider templates; using AI provider templates and MCP collections; reading and editing MCP, skills, and skill sources; overall AI statistics; viewing, starting, stopping, updating, and deleting workspaces.
+
+Creating and editing workspace templates and managing template sources and installation limits are granted separately. Existing roles are not updated when the preset changes: check their actual permissions.
+
+The preset is intended for engineers who configure the portal.
 
 #### Process presets
 

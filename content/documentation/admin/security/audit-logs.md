@@ -19,7 +19,7 @@ Each HTTP request to the API, except `GET` requests, creates an audit log entry 
 
 - "Email" — email address of the user who made the request.
 - "IP" — client IP address.
-- "Body" — HTTP request body.
+- "Body" — HTTP request body. Values of fields with secrets, tokens, passwords, credentials, and the license key are replaced with `[redacted]`.
 - "Endpoint" — requested API path.
 - "Method" — request HTTP method (`POST`, `PUT`, `DELETE`, or `PATCH`).
 - "Status" — response HTTP status code.

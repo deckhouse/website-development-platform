@@ -29,7 +29,9 @@ The operation affects the following data categories:
 - "Action temporary responses" — encrypted temporary responses in action execution records.
 - "Vault secrets" — credential values stored in HashiCorp Vault or Deckhouse Stronghold.
 - "Vault configuration" — the AppRole Role ID and AppRole Secret ID in the Vault integration settings.
-- Template registry connection passwords. The results table has no separate row for them: they are counted in the "Total" row.
+- "AI agent API keys" — API access keys of connected AI agents and agent sources.
+- "Template registry passwords" — passwords of template registry connections.
+- "DDP license" — the stored license key.
 
 ## Procedure
 

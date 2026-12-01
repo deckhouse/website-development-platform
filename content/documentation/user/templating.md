@@ -371,7 +371,7 @@ Global variables are stored in the DDP database in plain text, and their values 
 
 ### Configuring global variables
 
-Global variables are configured in the "Self-service" → "Global variables" section.
+Global variables are configured in the **Self-service** → **Global variables** section.
 
 The following naming rules apply:
 
@@ -388,7 +388,7 @@ The following naming rules apply:
 
 Team variables can be used in all actions, workflows, and processes.
 
-Team variables are configured in the "Administration" → "Teams" section, in the team editing menu, or in the user's profile. To edit team variables, a user must be a member of the team and have the global `update:team-variables` permission. For details, refer to the [role model](../../admin/security/rbac/#global-permissions).
+Team variables are configured with the button with the **Team variables** tooltip in the team row: in the **Administration** → **Access** → **Teams** section or in the user profile on the **My teams** tab. To edit team variables, a user must be a member of the team and have the global `update:team-variables` permission. For details, refer to the [role model](../../admin/security/rbac/#global-permissions).
 
 To get the value of a team variable, use the following construct:
 
@@ -446,9 +446,9 @@ where:
 For the response format, see the documentation for the specific action, or check it in the DDP interface:
 
 1. Open the action's menu (the three-dot button on the action card).
-1. Select "Action launch history".
+1. Select **Action launch history**.
 1. Open the configuration of one of the action's runs.
-1. Find the "Response" column in the table.
+1. Find the **Response** column in the table.
 
 Usage examples:
 
@@ -477,7 +477,7 @@ where:
 - `credentials` — indicates that credentials are being accessed.
 - `<CREDENTIALS_SLUG>` — the identifier of the credentials whose value should be substituted.
 
-The `<CREDENTIALS_SLUG>` identifier matches the one specified on the "Authorization" tab, in the "Credentials" section, in the DDP object configuration dialogs.
+The `<CREDENTIALS_SLUG>` identifier matches the one specified on the **Authorization** tab, in the **Credentials** section, in the DDP object configuration dialogs.
 
 Usage examples:
 
@@ -598,6 +598,8 @@ The behavior for a missing key depends on where the template is used:
 
 To make a process work when launched from the catalog too, set values from the context in process parameters and use the process parameters in actions: `{{ .process.<PROPERTY_SLUG> }}`.
 
+The context of each home page scenario is described in the home page processes section of the administrator guide.
+
 ## Workflow parameters
 
 For each workflow, you can define shared parameters whose values can be used in all actions that are part of the workflow.
@@ -625,7 +627,7 @@ Usage examples:
 
 ## Process store
 
-The store is only available in processes and is used to pass data between steps. Writing is done via rules in actions and the "Template" element (see [Process store](../../admin/processes/store/)); reading is done via placeholders in templates.
+The store is only available in processes and is used to pass data between steps. Writing is done via rules in actions and the **Template** element (see [Process store](../../admin/processes/store/)); reading is done via placeholders in templates.
 
 To read a value, use:
 
@@ -633,14 +635,14 @@ To read a value, use:
 {{ .store.<PATH> }}
 ```
 
-where `<PATH>` is the path to the value in the store. It matches the "Target" field in the write rules. Nested keys are separated by dots:
+where `<PATH>` is the path to the value in the store. It matches the **Target** field in the write rules. Nested keys are separated by dots:
 
 ```go-text-template
 {{ .store.projectId }}
 {{ .store.notification.engagements }}
 ```
 
-The "Target" field of write rules supports array indices in square brackets, for example `items[0].status`. In placeholders, square brackets are not supported; use the `index` function to read an array item:
+The **Target** field of write rules supports array indices in square brackets, for example `items[0].status`. In placeholders, square brackets are not supported; use the `index` function to read an array item:
 
 ```go-text-template
 {{ (index .store.items 0).status }}

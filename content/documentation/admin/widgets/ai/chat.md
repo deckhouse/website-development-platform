@@ -10,6 +10,7 @@ The AI chat widget sends requests to a language model through the selected AI pr
 
 | Name            | Required | Description                                                                                                                           |
 | --------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Agent           | No       | Agent that answers in the widget. The default is the platform agent. It is set only in the widget settings and cannot be changed while working with the widget |
 | Global prompt   | No       | General instructions for each request. The widget combines them with the prompt of the selected quick question before sending it      |
 | Quick questions | Yes      | A set of buttons with labels and prompt text (up to 20). Add at least one question for the widget to work correctly                    |
 
