@@ -4,15 +4,14 @@ description: Установка Deckhouse Development Portal с внутренн
 weight: 11
 ---
 
-Deckhouse Development Portal (DDP, портал) устанавливается модулем `development-platform` в кластере Deckhouse Platform. Перед установкой проверьте [требования к вычислительным ресурсам](resource-requirements/).
+На этой странице описаны минимальная конфигурация для запуска Deckhouse Development Portal (DDP)
+и способы подключения PostgreSQL, Redis и ClickHouse.
+Перед началом проверьте, что кластер соответствует [системным требованиям модуля](/modules/development-platform/),
+и выделите ресурсы по [требованиям к вычислительным ресурсам](resource-requirements/).
 
-Для демо рекомендуется установка с [managed-экземплярами](#установка-с-managed-экземплярами), для production — с [внешними экземплярами](#установка-с-внешними-экземплярами). [Внутренние экземпляры](#установка-с-внутренними-экземплярами) доступны как отдельный вариант установки.
-
-Режим `managed`, `external` или `internal` задаётся для PostgreSQL, Redis и ClickHouse отдельно: режимы можно сочетать.
+Для демо рекомендуется установка с managed-экземплярами, для production — с внешними экземплярами. Внутренние экземпляры доступны как отдельный вариант установки.
 
 Параметры `postgres.mode`, `redis.mode` и `clickhouse.mode` обязательны и не имеют значения по умолчанию. Без них установка и обновление модуля завершаются ошибкой проверки настроек.
-
-ClickHouse хранит исторические данные портала. Чтобы работать без функциональности, которой нужен ClickHouse, явно укажите `clickhouse.mode: external` и оставьте `clickhouse.host` пустым, как описано [ниже](#работа-без-clickhouse).
 
 ## Установка с managed-экземплярами
 
@@ -51,9 +50,12 @@ spec:
   enabled: true
 ```
 
-Если модуль не включён, портал не установится, а в статусе модуля `development-platform` появится ошибка с названием модуля, который нужно включить.
+Если необходимый модуль не включён, установка DDP завершится ошибкой с названием модуля, который нужно включить.
 
-Минимальная конфигурация портала для демо-установки:
+### Включение модуля
+
+Чтобы установить DDP, включите модуль `development-platform` в ModuleConfig.
+В минимальной конфигурации задаются суперадминистратор, ключ шифрования и режим развёртывания PostgreSQL, Redis и ClickHouse:
 
 ```yaml
 apiVersion: deckhouse.io/v1alpha1
@@ -62,19 +64,34 @@ metadata:
   name: development-platform
 spec:
   enabled: true
-  version: 2
+  version: 1
   settings:
     rbac:
-      superAdminEmail: admin@deckhouse.io
+      superAdminEmail: admin@deckhouse.io # Email пользователя с полным доступом к конфигурации платформы. Можно изменить в любой момент.
     security:
-      secretKey: "16charssecretkey"
+      secretKey: "16charssecretkey" # Ключ шифрования сохранённых учётных данных: 16, 24 или 32 печатных ASCII-символа. Замените значение из примера своим ключом.
     postgres:
-      mode: managed
+      mode: managed # Режим развёртывания: managed, external или internal. Обязателен для postgres, redis и clickhouse.
     redis:
       mode: managed
     clickhouse:
       mode: managed
 ```
+
+В Deckhouse версий ниже 1.79 в первом ModuleConfig модуля укажите `version: 1`, как в примерах на этой странице.
+Пока модуль не загружен, Deckhouse принимает только версию 1 схемы настроек и отклоняет `version: 2` с ошибкой `spec.version=2 is unsupported`.
+Deckhouse сам преобразует настройки к текущей версии схемы.
+При `version: 1` пропущенный параметр `clickhouse.mode` без ошибки получает значение `external`, поэтому задайте все три параметра `*.mode` явно.
+
+После установки модуля в статусе ModuleConfig появляется сообщение `Update available, latest spec.settings schema version is 2`.
+Укажите в ModuleConfig `version: 2` — настройки при этом не меняются.
+
+Адрес веб-интерфейса формируется из параметра кластера `publicDomainTemplate` и параметра модуля `domain.prefix`, по умолчанию `ddp`.
+Например, при `publicDomainTemplate: "%s.example.com"` веб-интерфейс открывается по адресу `https://ddp.example.com`.
+Чтобы использовать другой домен, задайте параметры `domain.useCustomDomain` и `domain.customDomain`.
+Все параметры перечислены в разделе [настроек модуля](/modules/development-platform/configuration.html).
+
+### Настройка ресурсов экземпляров
 
 В режиме `managed` адрес и порт подключения определяются автоматически. Параметры `host`, `port` и `image` для этого режима не используются.
 
@@ -89,23 +106,30 @@ spec:
         className: default
         cpu:
           cores: 2
-          coreFraction: 50              # Для redis и clickhouse — строка, например "50%".
+          coreFraction: 50          # Для redis и clickhouse — строка, например "50%"
         memory:
           size: 2Gi
         persistentVolumeClaim:
           size: 20Gi
-          storageClassName: replicated  # Необязательно, по умолчанию — StorageClass кластера.
+          storageClassName: replicated  # Необязательно, по умолчанию — StorageClass кластера
 ```
 
 Размер диска можно только увеличить, и только если StorageClass поддерживает расширение томов.
 
 ## Установка с внешними экземплярами
 
-Для production подключите уже развёрнутые PostgreSQL, Redis и ClickHouse в режиме `external`. Секции независимы: для остальных сервисов можно явно выбрать `internal` или `managed`.
+Секции `postgres`, `redis` и `clickhouse` переключают компонент на внешний экземпляр при `mode: external`.
+Секции независимы: можно подключить только часть компонентов, а для остальных указать `mode: internal` или `mode: managed`.
+
+Шифрование подключения к внешнему экземпляру задаётся параметром `tls.mode` в секции `postgres`, `redis` или `clickhouse`:
+
+- `Disabled` — подключение без шифрования, значение по умолчанию;
+- `Encrypt` — TLS без проверки сертификата сервера;
+- `Verify` — TLS с проверкой цепочки сертификата по `tls.caCertificate` и имени сервера по `host`. В `tls.caCertificate` укажите CA-сертификат сервера в формате PEM: DDP доверяет только ему, системные CA не используются.
 
 ### Подключение внешнего PostgreSQL
 
-Для использования внешнего экземпляра PostgreSQL необходимо указать параметры подключения в секции `postgres`:
+Чтобы использовать внешний экземпляр PostgreSQL, укажите параметры подключения в секции `postgres`:
 
 ```yaml
 apiVersion: deckhouse.io/v1alpha1
@@ -114,7 +138,7 @@ metadata:
   name: development-platform
 spec:
   enabled: true
-  version: 2
+  version: 1
   settings:
     rbac:
       superAdminEmail: admin@deckhouse.io
@@ -123,10 +147,16 @@ spec:
     postgres:
       mode: external
       host: postgres.example.com  # Имя хоста или IP-адрес сервера PostgreSQL.
-      port: 5432                  # Порт PostgreSQL (по умолчанию 5432).
+      port: 5432                  # Порт PostgreSQL.
       database: ddp               # Название базы данных.
       username: ddp_user          # Имя пользователя для подключения.
       password: secure_password   # Пароль для подключения.
+      tls:
+        mode: Verify              # Режим TLS: Disabled, Encrypt или Verify.
+        caCertificate: |          # CA-сертификат сервера в формате PEM. Обязателен при mode: Verify.
+          -----BEGIN CERTIFICATE-----
+          ...
+          -----END CERTIFICATE-----
     redis:
       mode: internal
     clickhouse:
@@ -135,17 +165,17 @@ spec:
 
 #### Расширение pg_trgm
 
-Порталу требуется расширение PostgreSQL `pg_trgm`. Если используется внешний PostgreSQL, включите его до запуска DDP — подключитесь к базе данных под пользователем с правами на создание расширений и выполните:
+DDP требуется расширение PostgreSQL `pg_trgm`.
+Для PostgreSQL, развёрнутого в кластере, модуль создаёт расширение автоматически.
+Для внешнего PostgreSQL создайте его до запуска DDP: подключитесь к базе данных от имени пользователя с правом на создание расширений и выполните команду:
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 ```
 
-При установке с внутренними и managed-экземплярами расширение создаётся автоматически.
-
 ### Подключение внешнего Redis
 
-Для использования внешнего экземпляра Redis необходимо указать параметры подключения в секции `redis`:
+Чтобы использовать внешний экземпляр Redis, укажите параметры подключения в секции `redis`:
 
 ```yaml
 apiVersion: deckhouse.io/v1alpha1
@@ -154,25 +184,72 @@ metadata:
   name: development-platform
 spec:
   enabled: true
-  version: 2
+  version: 1
   settings:
     rbac:
       superAdminEmail: admin@deckhouse.io
     security:
       secretKey: "16charssecretkey"
+    postgres:
+      mode: internal
     redis:
       mode: external
       host: redis.example.com       # Имя хоста или IP-адрес сервера Redis.
-      port: 6379                    # Порт Redis (по умолчанию 6379).
-      database: "0"                 # Индекс базы данных Redis (по умолчанию "0").
-      password: redis_password      # Пароль для подключения (необязательно; если Redis без пароля — оставить пустым).
-    postgres:
-      mode: internal
+      port: 6379                    # Порт Redis.
+      database: "0"                 # Индекс базы данных Redis.
+      username: ""                  # Имя ACL-пользователя Redis. Оставьте пустым, чтобы подключаться только по паролю.
+      password: redis_password      # Пароль для подключения. Оставьте пустым, если у Redis нет пароля.
     clickhouse:
       mode: internal
 ```
 
-Если Redis использует ACL-пользователей, укажите имя пользователя в параметре `redis.username`. С пустым значением DDP подключается только по паролю.
+### Подключение внешнего ClickHouse
+
+В ClickHouse хранятся исторические данные платформы, например история изменений свойств сущностей.
+Чтобы работать без функциональности, которой нужен ClickHouse, укажите `mode: external` и оставьте `host` пустым.
+Остальная часть платформы работает без изменений.
+
+Чтобы использовать внешний экземпляр ClickHouse, укажите параметры подключения в секции `clickhouse`:
+
+```yaml
+apiVersion: deckhouse.io/v1alpha1
+kind: ModuleConfig
+metadata:
+  name: development-platform
+spec:
+  enabled: true
+  version: 1
+  settings:
+    rbac:
+      superAdminEmail: admin@deckhouse.io
+    security:
+      secretKey: "16charssecretkey"
+    postgres:
+      mode: internal
+    redis:
+      mode: internal
+    clickhouse:
+      mode: external
+      host: clickhouse.example.com  # Имя хоста или IP-адрес сервера ClickHouse.
+      port: 9000                    # Порт нативного протокола ClickHouse.
+      database: ddp                 # Название базы данных.
+      username: ddp_user            # Имя пользователя для подключения.
+      password: secure_password     # Пароль для подключения.
+```
+
+Для подключения по TLS укажите в `port` защищённый порт нативного протокола сервера, например `9440`.
+
+#### Создание базы данных ClickHouse
+
+DDP применяет миграции схемы к базе данных из параметра `database`, но саму базу данных не создаёт.
+
+При `mode: internal` и `mode: managed` модуль создаёт базу данных автоматически при каждом запуске backend, если её нет.
+
+При `mode: external` создайте базу данных до запуска DDP:
+
+```sql
+CREATE DATABASE IF NOT EXISTS ddp;
+```
 
 ### Полный пример с внешними экземплярами
 
@@ -185,7 +262,7 @@ metadata:
   name: development-platform
 spec:
   enabled: true
-  version: 2
+  version: 1
   settings:
     rbac:
       superAdminEmail: admin@deckhouse.io
@@ -215,7 +292,7 @@ spec:
 
 ## Установка с внутренними экземплярами
 
-В режиме `internal` модуль разворачивает PostgreSQL, Redis и ClickHouse в кластере. Включите `development-platform` с помощью [ModuleConfig](/products/kubernetes-platform/documentation/v1/reference/api/cr.html#moduleconfig), указав суперадминистратора, ключ шифрования и режим каждого сервиса:
+В режиме `internal` модуль разворачивает PostgreSQL, Redis и ClickHouse в кластере. Явно укажите этот режим для каждого сервиса:
 
 ```yaml
 apiVersion: deckhouse.io/v1alpha1
@@ -224,168 +301,52 @@ metadata:
   name: development-platform
 spec:
   enabled: true
-  version: 2
+  version: 1
   settings:
     rbac:
-      superAdminEmail: admin@deckhouse.io # Email суперадминистратора, который будет иметь полный доступ к конфигурации портала. Может быть изменён в любой момент.
+      superAdminEmail: admin@deckhouse.io # Email пользователя с полным доступом к конфигурации платформы. Можно изменить в любой момент.
     security:
-      secretKey: "16charssecretkey" # Ключ шифрования: 16, 24 или 32 печатных ASCII-символа. Замените пример своим ключом.
+      secretKey: "16charssecretkey" # Ключ шифрования сохранённых учётных данных: 16, 24 или 32 печатных ASCII-символа. Замените значение из примера своим ключом.
     postgres:
-      mode: internal
+      mode: internal # Режим развёртывания: internal, external или managed. Обязателен для postgres, redis и clickhouse.
     redis:
       mode: internal
     clickhouse:
       mode: internal
 ```
 
-Адрес веб-интерфейса формируется из параметра кластера `publicDomainTemplate` и параметра модуля `domain.prefix`, по умолчанию `ddp`. Например, при `publicDomainTemplate: "%s.example.com"` веб-интерфейс доступен по адресу `https://ddp.example.com`. Для другого домена задайте `domain.useCustomDomain` и `domain.customDomain`. Все параметры приведены [в настройках модуля](/modules/development-platform/configuration.html).
+Модуль разворачивает по одному экземпляру каждого сервиса с постоянным томом в StorageClass по умолчанию: `5Gi` для PostgreSQL и Redis, `10Gi` для ClickHouse.
 
-Этот вариант разворачивает сервисы самим модулем, без managed-операторов.
+### Установка PostgreSQL, Redis и ClickHouse из приватного хранилища образов
 
-### Настройка внутренних экземпляров (опционально)
+При `mode: internal` модуль разворачивает PostgreSQL, Redis и ClickHouse в кластере из публичных образов.
+Чтобы загружать образы из приватного хранилища образов контейнеров:
 
-Чтобы загрузить образы внутренних PostgreSQL, Redis и ClickHouse из приватного хранилища, создайте Secret типа `kubernetes.io/dockerconfigjson` с учётными данными хранилища в неймспейсе `d8-development-platform`. Укажите образы в параметрах `image`, а название Secret в `additionalImagePullSecrets`:
+1. Создайте в неймспейсе `d8-development-platform` Secret типа `kubernetes.io/dockerconfigjson` с учётными данными хранилища.
+1. Укажите образы в параметрах `image`, а имя Secret — в параметре `additionalImagePullSecrets`:
 
-```yaml
-apiVersion: deckhouse.io/v1alpha1
-kind: ModuleConfig
-metadata:
-  name: development-platform
-spec:
-  enabled: true
-  version: 2
-  settings:
-    rbac:
-      superAdminEmail: admin@deckhouse.io
-    security:
-      secretKey: "16charssecretkey"
-    postgres:
-      mode: internal
-      image: registry.example.com/postgres:16.3  # Образ PostgreSQL из приватного хранилища образов контейнеров.
-    redis:
-      mode: internal
-      image: registry.example.com/redis:7.4.0    # Образ Redis из приватного хранилища образов контейнеров.
-    clickhouse:
-      mode: internal
-      image: registry.example.com/clickhouse/clickhouse-server:24.3
-    additionalImagePullSecrets:
-      - "custom-registry-secret"                 # (опционально) дополнительные секреты для доступа к приватному хранилищу образов контейнеров.
-```
-
-## ClickHouse
-
-ClickHouse хранит исторические данные, например [историю изменений параметров сущностей](../user/catalog/#история-параметров). Выберите `internal` для экземпляра в составе модуля, `managed` для создания через модуль `managed-clickhouse` или `external` для подключения существующего сервера. Для промышленной эксплуатации используйте внешний экземпляр.
-
-### Внутренний экземпляр ClickHouse
-
-Чтобы развернуть ClickHouse в составе модуля, явно задайте `clickhouse.mode: internal`. В следующем примере образ загружается из приватного хранилища; предварительно создайте Secret `custom-registry-secret` с учётными данными хранилища в неймспейсе `d8-development-platform`. Параметр `host` в этом режиме не используется:
-
-```yaml
-apiVersion: deckhouse.io/v1alpha1
-kind: ModuleConfig
-metadata:
-  name: development-platform
-spec:
-  enabled: true
-  version: 2
-  settings:
-    rbac:
-      superAdminEmail: admin@deckhouse.io
-    security:
-      secretKey: "16charssecretkey"
-    clickhouse:
-      mode: internal
-      database: ddp                  # Название базы данных, создаётся при первом запуске сервера.
-      username: default              # Имя пользователя для подключения.
-      password: clickhouse_password  # Пароль, с которым создаётся сервер в кластере.
-      image: registry.example.com/clickhouse/clickhouse-server:24.3  # (опционально) образ из приватного хранилища образов контейнеров.
-    postgres:
-      mode: internal
-    redis:
-      mode: internal
-    additionalImagePullSecrets:
-      - custom-registry-secret
-```
-
-В этом режиме портал разворачивает один экземпляр ClickHouse с постоянным хранилищем размером `10Gi`. База данных создаётся при первом запуске на пустом томе. После восстановления данных из резервной копии или изменения параметра `database` создайте базу данных вручную, как описано [ниже](#создание-базы-данных-clickhouse).
-
-### Внешний экземпляр ClickHouse
-
-Для использования внешнего экземпляра ClickHouse укажите `mode: external` и параметры подключения:
-
-```yaml
-apiVersion: deckhouse.io/v1alpha1
-kind: ModuleConfig
-metadata:
-  name: development-platform
-spec:
-  enabled: true
-  version: 2
-  settings:
-    rbac:
-      superAdminEmail: admin@deckhouse.io
-    security:
-      secretKey: "16charssecretkey"
-    clickhouse:
-      mode: external
-      host: clickhouse.example.com  # Имя хоста или IP-адрес сервера ClickHouse.
-      port: 9000                    # Порт нативного протокола ClickHouse (по умолчанию 9000).
-      database: ddp                 # Название базы данных.
-      username: ddp_user            # Имя пользователя для подключения.
-      password: secure_password     # Пароль для подключения.
-    postgres:
-      mode: internal
-    redis:
-      mode: internal
-```
-
-{{< alert level="warning" >}}
-Создайте базу данных до подключения внешнего экземпляра: портал применяет миграции схемы, но саму базу данных не создаёт.
-{{< /alert >}}
-
-### Создание базы данных ClickHouse
-
-При `mode: managed` модуль создаёт базу данных автоматически.
-
-При подключении внешнего экземпляра создайте базу данных до запуска DDP. Замените `ddp` значением параметра `clickhouse.database`:
-
-```sql
-CREATE DATABASE IF NOT EXISTS ddp;
-```
-
-При `mode: internal` база создаётся при первом запуске на пустом томе. Если том уже содержит данные или изменён параметр `database`, создайте базу вручную. Замените `ddp` названием базы:
-
-```shell
-d8 k -n d8-development-platform exec clickhouse-0 -c clickhouse -- \
-  sh -c 'clickhouse-client --user "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD" --query "CREATE DATABASE IF NOT EXISTS ddp"'
-```
-
-### Работа без ClickHouse
-
-Чтобы портал работал без ClickHouse, укажите `mode: external` и оставьте параметр `host` пустым:
-
-```yaml
-    clickhouse:
-      mode: external
-      host: ""
-```
-
-В этом случае возможности, которые зависят от ClickHouse, недоступны: например, не сохраняется история изменений параметров сущностей.
-
-### Доставка данных в ClickHouse
-
-Доставку данных из PostgreSQL в ClickHouse и последующую очистку выполняют воркеры портала, поэтому для переноса данных нужен хотя бы один запущенный воркер. Параметры доставки задаются в секции `clickhouse.replication`, [срок хранения истории параметров](../user/catalog/#хранение-истории) и периодичность очистки — в секции `clickhouse.propertyHistory`. Подробнее о воркерах — в разделе [«Воркеры»](architecture/workers/).
-
-## Смена ключа шифрования
-
-DDP шифрует сохранённые учётные данные ключом из параметра `security.secretKey`. Если заменить ключ без перешифрования, сохранённые данные станут недоступны.
-
-Чтобы сменить ключ:
-
-1. В веб-интерфейсе DDP откройте «Администрирование» → «Учетные данные» и нажмите «Ротация ключа шифрования». Кнопка доступна пользователям с правом `rotate:encryption-key`.
-1. Введите текущий ключ в поле «Старый ключ шифрования», новый в поле «Новый ключ шифрования» и нажмите «Перешифровать».
-1. Проверьте, что в таблице результатов нет записей в столбце «Неуспешно».
-1. Укажите новый ключ в параметре `security.secretKey` в ModuleConfig `development-platform`. Поды DDP перезапустятся автоматически.
-
-Между перешифрованием и перезапуском подов с новым ключом сохранённые учётные данные недоступны. Смена ключа делает текущие пользовательские сеансы недействительными.
-Подробный порядок и результаты операции описаны [в руководстве по ротации ключа шифрования](security/encryption-key-rotation/).
+   ```yaml
+   apiVersion: deckhouse.io/v1alpha1
+   kind: ModuleConfig
+   metadata:
+     name: development-platform
+   spec:
+     enabled: true
+     version: 1
+     settings:
+       rbac:
+         superAdminEmail: admin@deckhouse.io
+       security:
+         secretKey: "16charssecretkey"
+       postgres:
+         mode: internal
+         image: registry.example.com/postgres:16.3
+       redis:
+         mode: internal
+         image: registry.example.com/redis:7.4.0
+       clickhouse:
+         mode: internal
+         image: registry.example.com/clickhouse/clickhouse-server:24.3
+       additionalImagePullSecrets:
+         - custom-registry-secret
+   ```

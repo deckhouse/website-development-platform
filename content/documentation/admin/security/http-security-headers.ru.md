@@ -32,13 +32,8 @@ Deckhouse Development Portal (DDP) поддерживает следующие H
    - Значение в ответах DDP Frontend: `geolocation=(), microphone=(), camera=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()`.
    - Значение в ответах DDP Backend: `geolocation=(), microphone=(), camera=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=(), autoplay=(), encrypted-media=()`.
 
-1. `Strict-Transport-Security` (HSTS)
-   - Принудительное использование HTTPS.
-   - Значение: `max-age=31536000; includeSubDomains; preload`.
-   - DDP Backend добавляет заголовок, только если TLS-соединение завершается на самом DDP Backend. DDP Frontend этот заголовок не добавляет.
-
 {{< alert level="info" >}}
-При стандартной установке TLS-соединение завершается на Ingress-контроллере, поэтому DDP не добавляет заголовок `Strict-Transport-Security`. Чтобы включить HSTS, настройте его на Ingress-контроллере, например в параметре [`hsts`](/modules/ingress-nginx/cr.html#ingressnginxcontroller-v1-spec-hsts) IngressNginxController.
+DDP Frontend и DDP Backend не добавляют заголовок `Strict-Transport-Security` (HSTS): это политика публичного домена, она задаётся на уровне Ingress. Чтобы включить HSTS, настройте его на Ingress-контроллере, например в параметре [`hsts`](/modules/ingress-nginx/cr.html#ingressnginxcontroller-v1-spec-hsts) IngressNginxController.
 {{< /alert >}}
 
 ## Конфигурация
