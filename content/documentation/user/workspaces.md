@@ -1,111 +1,129 @@
 ---
 title: Workspaces
-description: Create a workspace with an IDE and an AI agent, work with a repository, and manage and diagnose the workspace.
+description: Creating a workspace with an IDE and an AI agent, working with a repository, the project start script, stopping, aborting operations, updating and diagnostics.
 weight: 55
 ---
 
-A workspace is a personal IDE and an OpenCode AI agent in Kubernetes. The agent reads and changes files, runs commands, and responds in the workspace chat or the AI assistant. The IDE and chat use the same files. Data remains on a persistent volume after the workspace stops.
+A workspace is a personal IDE and an OpenCode AI agent in Kubernetes. The agent reads and changes files, runs commands and responds in the workspace chat or in the AI assistant. The IDE and the chat work with the same files; after the workspace stops, the data is kept on a persistent volume.
 
-A workspace is created from a template that defines the repository, tools, and launch parameters. Depending on the template, you can create a workspace with a repository or an empty working directory.
+A workspace is created from a template that defines the repository, the tools and the launch parameters. If the template allows it, a workspace can be created with a repository or with an empty working directory.
 
 ## Your workspaces
 
-Open **Home** → **AI tools** → **Workspaces**. This section shows your workspaces.
+Open **Home** → **AI tools** → **Workspaces**. The section shows your workspaces.
 
-Find a workspace by name or repository and select a status filter: **All**, **Running**, **Stopped**, **In progress**, or **Need attention**. The card shows the status, repository, and current operation. Click **Open** to open the agent chat page or **IDE** to open the editor. The usage of configured limits is shown above the list.
+Find a workspace by name or repository and select a status filter: **All**, **Running**, **Stopped**, **In progress** or **Need attention**. The card shows the status, the repository and the current operation. **Open** opens the page with the agent chat; **IDE** opens the editor. While an operation runs, the card shows the [**Abort**](#aborting-an-operation) button. The usage of the configured limits is shown above the list.
+
+The list also shows the workspaces that a process step created on your behalf for a single agent task. The portal deletes them after the task or the process run finishes.
 
 ## Creating a workspace
 
-Before creating a workspace, connect an [AI provider](ai-assistant/#connecting-an-ai-provider). If the template uses personal credentials, configure credentials for its Kubernetes and Git connections in your profile.
+Before you create a workspace, connect an [AI provider](ai-assistant/#connecting-an-ai-provider). If the template uses personal credentials, fill in the credentials for its Kubernetes and Git connections on the home page, in **My access** → **Credentials**.
 
 To create a workspace from the home page:
 
 1. Open **Home** → **AI tools** → **Workspaces** and click **Create**.
-1. In the **Template** step, select a template card and click **Next**. You can search for templates by name and description.
+1. In the **Template** step, select a template card and click **Next**. The search filters templates by name and description.
 1. In the **Parameters and launch** step, enter a **Name** and check the template version. For a regular launch, use the active published version.
-1. If the template allows repository selection, enter the **Repository URL** and, if needed, a **Branch or tag**. An empty branch selects the repository's default branch. The URL must use HTTPS and belong to the template's Git connection.
-1. If needed, select **Resource of the entity** and **Catalog entity**. This binding is set at creation and allows the entity's processes to run tasks in the workspace.
-1. Enter the required template parameters and select an **AI provider** and **Lifetime**. Check the summary on the right and click **Create**.
-1. Wait for the **Running** status. After creation, the workspace page opens. It shows the operation log while the operation is in progress and the agent chat after the workspace starts.
+1. If the template allows selecting a repository, fill in **Repository URL** and, if needed, **Branch or tag**. An empty branch means the default branch of the repository. The URL must use HTTPS and belong to the Git connection of the template.
+1. If needed, select **Resource of the entity** and **Catalog entity**. The binding is set at creation; the processes of the entity need it to run tasks in this workspace.
+1. Fill in the required template parameters and select **AI provider** and **Lifetime**. Check the summary on the right and click **Create**.
+1. Wait for the **Running** status. After creation, the workspace page opens; while the operation runs, it shows the log, and after the start, the agent chat.
 
-If no templates are available or the creation button is unavailable, contact the portal administrator.
+If there are no templates or the create button is unavailable, contact the portal administrator.
 
 ## Workspace page
 
-Click **Open** on the workspace card to open the workspace page. The agent chat is in the center. The buttons in the header open the IDE and apps and start or stop the workspace. Version updates and deletion are available in the **More** menu.
+Click **Open** on the card to open the workspace page. The agent chat is in the center. The buttons in the header open the IDE and the apps, start and stop the workspace and, while an operation runs, abort it. The **More** menu contains **Update version**, **Retry operation** after a failed operation and **Delete**. An administrator also has [**Mark as deleted**](#deleting-a-workspace).
 
-Click **Details** to open a side panel with the **Operations**, **Diagnostics**, and **Apps and ports** tabs. Use them to check template application, pod status, and published apps. The chat remains on the page while the panel is open.
+**Details** opens a side panel with the **Operations**, **Diagnostics** and **Apps and ports** tabs. Use them to check how the template was applied, the pod state and the app publications. The chat stays on the page while the panel is open.
 
-If the workspace is stopped, start it to continue the chat. If an operation fails, use **Show log**, resolve the cause, and click **Retry operation**. Only the workspace owner can use the agent chat.
+If the workspace is stopped, start it to continue the chat. If an operation fails, use **Show log**, fix the cause and click **Retry operation**. Only the workspace owner can use the agent chat.
 
 ## Working in the IDE
 
 Open the card of a running workspace and click **Open IDE**. Allow the browser to open a new tab.
 
-The IDE opens on a separate HTTPS domain. The portal checks access. To sign in again after the session expires, click **Open IDE**. The working directory in the standard template is `/workspace/code`.
+The IDE opens on a separate HTTPS domain. The portal checks the sign-in; to sign in again after the session expires, click **Open IDE**. The working directory of the standard template is `/workspace/code`.
 
-In the IDE terminal, the `opencode` command connects to the same agent that responds in the portal chat. File changes are visible in both the IDE and the chat. To save the result in Git, review the changes, create a commit, and push it to the repository.
+In the IDE terminal, the `opencode` command connects to the same agent that responds in the portal chat. File changes are visible in the IDE and in the chat. To save the result in Git, review the changes, create a commit and push it to the repository.
 
 ## Workspace apps
 
-On the workspace page, click **Details** → **Apps and ports**. The panel shows template apps and published ports. In the starter template, the **Terminal** app opens a command line in the browser with access to workspace files. The terminal is intended for the workspace owner.
+On the workspace page, click **Details** → **Apps and ports**. The tab shows the template apps and the published ports. In the starter template, the **Terminal** app opens a command line in the browser with access to the workspace files. The terminal is intended for the workspace owner.
 
-To open an app, click **Open** on its card. The **Running** indicator means that the port is listening in the pod. Check the app's readiness after opening it. After starting a server, click **Refresh** to reload the port status.
+To open an app, click **Open** on its card. The **Running** indicator means that the port is listening in the pod; check the readiness of the app itself after you open it. After you start a server, click **Refresh** to reload the port state.
 
 ### Publishing a port
 
 To preview a web app, publish its port:
 
-1. Start an HTTP server in the IDE, web terminal, or through the agent. It must be accessible at `127.0.0.1` inside the pod. Port publishing supports HTTP and WebSocket.
-1. Open **Details** → **Apps and ports** and click **Publish port**. You can also click **Publish** for a port under **Ports listening in the Pod**.
-1. Enter the **Name**, **Port**, and **Access level**. The template limits the available access levels.
-1. Confirm the publication and open the resulting address. If needed, click **Copy the address**.
+1. Start an HTTP server in the IDE, in the web terminal or through the agent. It must be available at `127.0.0.1` inside the pod. Publishing supports HTTP and WebSocket.
+1. Open **Details** → **Apps and ports** and click **Publish port**. You can also click **Publish** next to the port in the **Ports listening in the Pod** block.
+1. Fill in **Name**, **Port** and **Access level**. The template limits the allowed levels.
+1. Confirm the publication and open the resulting address. If needed, copy it with **Copy the address**.
 
-The workspace owner can publish ports. Publishing creates a route; start the app server separately. For a server that checks the `Host` header, allow the external host of the published port.
+The workspace owner can publish ports. Publishing creates a route; start the app server yourself. For a server that checks the `Host` header, allow the external host of the published port.
 
-In the starter template, the address has the form `https://p1-ddp-ws-<WORKSPACE_SUFFIX>.<IDE_DOMAIN>`. `<WORKSPACE_SUFFIX>` is eight hexadecimal characters from the workspace UUID, and `<IDE_DOMAIN>` is the domain set in `local.ide_domain`. The template defines the number of available addresses; the starter template reserves eight. If all reserved addresses are occupied, unpublish an unused port. If the template reserves no addresses (`app_slots = 0`), change the template settings to publish a port. A port already used by a template app cannot be published again.
+In the starter template, the address looks like `https://p1-ddp-ws-<WORKSPACE_SUFFIX>.<IDE_DOMAIN>`. Here `<WORKSPACE_SUFFIX>` is eight hexadecimal characters of the workspace UUID, and `<IDE_DOMAIN>` is the domain set in `local.ide_domain`. The template defines the number of available addresses; the starter template has eight. If all reserved addresses are taken, unpublish a port you no longer need. If the template reserves no addresses (`app_slots = 0`), the template settings must be changed to publish a port. A port already used by a template app is not published again.
 
 ### Access through a link
 
-Before sharing a link, select an **Access level**:
+Before you share a link, select the **Access level**:
 
-| Level | Who can open it |
+| Level | Who can open |
 | --- | --- |
-| **Owner only** | The workspace owner |
-| **DDP users** | Any signed-in portal user who is not blocked |
+| **Owner only** | Workspace owner |
+| **DDP users** | Any user signed in to the portal who is not blocked |
 | **Public** | Any visitor without signing in to the portal |
 
-Access to an app through a link does not grant access to the workspace card, IDE, or chat. Keep web terminals available only to the owner: commands can access the owner's files and tokens inside the pod.
+Access to an app through a link does not grant access to the workspace card, the IDE or the chat. Keep web terminals available only to the owner: commands get access to the owner's files and tokens inside the pod.
 
-Change the access level of a published port in its row. To close the address and free a slot, click **Unpublish** and confirm. The server inside the pod continues to run. Route changes take approximately 15 seconds to apply.
+Change the level of a published port in its row. To close the address and free the slot, click **Unpublish** and confirm. The server inside the pod keeps running. Route changes are applied in about 15 seconds.
 
-Stopping the workspace makes its apps unavailable. Published addresses are used again after the workspace starts. If **The current template version does not reserve this address** appears after a template update, unpublish the port and publish it to an available address.
+Stopping the workspace makes its apps unavailable; after the start, the published addresses are used again. If **The current template version does not reserve this address** appears after a template update, unpublish the port and publish it to a free address.
 
-## Giving the agent a task in chat
+## Giving the agent a task in the chat
 
-To have the agent change a project:
+To have the agent change the project:
 
 1. Click **Open** on the workspace card on the home page. For an existing AI assistant chat, use **Attach a workspace**.
-1. Make sure the chat shows the attached workspace.
+1. Make sure that the chat shows the attached workspace.
 1. Send a task with the expected result, for example:
 
    ```text
    Examine the project, add a /healthz check and a test for it. Run the related tests and show the changed files. Do not create a commit.
    ```
 
-1. Review the response, commands run, and file changes.
+1. Review the response, the commands run and the file changes.
 
-One task runs in a workspace at a time. Subsequent messages wait in a queue. Stopping a response interrupts the current task; the workspace continues to run.
+A workspace runs one task at a time. Further messages wait in a queue. Stopping the response interrupts the current task; the workspace itself keeps running.
 
-The confirmation mode controls whether the agent performs actions automatically or asks for permission. In confirmation mode, respond to the request in chat. You can revoke a saved permission for a repeated action in the workspace chat settings.
+The confirmation mode defines whether the agent performs actions automatically or asks for permission. In the mode with confirmations, answer the request in the chat; a saved permission for a repeated action can be revoked. The details are in the workspace chat guide.
 
 ## Stopping and lifetime
 
-To stop a workspace, click **Stop** and confirm. The IDE and current task are interrupted; files and state on the persistent volume are preserved.
+To stop a workspace, click **Stop** and confirm. The IDE and the current task are interrupted; the files and the state on the persistent volume are kept.
 
-**Lifetime** can be set from 1 to 720 hours. When it expires, the portal stops the workspace automatically. Stopped workspaces do not count towards the running workspace limit; their persistent volumes continue to use storage.
+**Lifetime** is set from 1 to 720 hours. When it expires, the portal stops the workspace automatically. Stopped workspaces do not count towards the limit of running workspaces; their persistent volumes keep using storage.
 
-To resume, click **Start**. On startup, the standard template preserves the existing Git working copy and does not clone it again. Use regular Git commands to retrieve changes from the remote repository.
+To continue, click **Start**. At start, the standard template keeps the existing Git working copy and does not clone the repository again. Get the changes from the remote repository with regular Git commands.
+
+## Aborting an operation
+
+An operation that creates, starts, stops, updates or deletes a workspace can be aborted if it takes too long or was started by mistake. For example, creation waits for a pod that does not start because of a script error.
+
+To abort an operation:
+
+1. Click **Abort** in the header of the workspace page, on the workspace card or next to the current operation on the **Operations** tab.
+1. Confirm the action.
+1. Wait for the operation to finish. While it stops, **Aborting…** is shown instead of the status.
+
+An operation in the queue or waiting for the pod is aborted within a few seconds. If OpenTofu is running, the portal stops its Job, and OpenTofu saves its state before it exits; aborting can take about two minutes. If OpenTofu finishes before it is stopped, its result is applied.
+
+The aborted operation gets the **Aborted** status and the **Aborted by** mark with the user name, and the workspace gets the **Failed** status. The Kubernetes objects already created are kept. Then select **More** → **Retry operation** or [delete the workspace](#deleting-a-workspace).
+
+Aborting requires the same permission as stopping the workspace.
 
 ## Updating the template
 
@@ -115,38 +133,92 @@ To apply a new version:
 
 1. Stop the workspace.
 1. Open **More** → **Update version**.
-1. Check the selected version and parameters. If the active published template version is newer than the current one, the form selects it. The current draft remains selected if it is available to the user. If needed, select another available version. The form marks new, removed, and changed values.
-1. Confirm the update and check its result on the **Operations** tab. You can switch to another version without changing parameter values.
-1. Start the workspace after the update succeeds.
+1. Check the selected version and the parameters. If the active published template version is newer than the current one, the form offers it right away. The current draft stays selected if it is available to the user. If needed, select another available version. The form marks new, removed and changed values.
+1. Confirm the update and check its result on the **Operations** tab. Switching to another version is available without changing the parameter values.
+1. After a successful update, start the workspace.
 
-Data on persistent volumes is preserved. A template change that deletes or replaces an existing persistent volume is rejected. Files managed by the template may be overwritten on the next start. Before updating, save any needed changes in Git.
+The update also applies the agent, IDE and gate images of the current portal version. A start after a stop does not change the images.
+
+The data on persistent volumes is kept. A template change that deletes or replaces an existing persistent volume is rejected. Files managed by the template can be overwritten at the next start. Before the update, save the changes you need in Git.
+
+## Project tools
+
+A template can run a start script from the repository at every pod start. In the starter template, it is `.ddp/workspace/start.sh`; the administrator sets the path in the template, and in the workspace it is available in the `DDP_REPOSITORY_START_SCRIPT` environment variable. The script installs the tools the project needs, such as a compiler or a linter. If the repository has no such file, the workspace starts without it.
+
+The script runs in the `bootstrap` container before the agent, the terminal and the IDE start, from the root of the working copy, without root privileges. Its run time is limited by `DDP_REPOSITORY_START_TIMEOUT` in seconds, 300 in the starter template. When you write the script, take the following conditions into account:
+
+- System packages cannot be installed. Install tools into `$HOME/.local` and create links to their commands in `$HOME/.local/bin`: this directory is the first in `PATH` of the agent, the terminal and the IDE.
+- Variables exported by the script are not passed to other containers.
+- The script runs at every start. Check whether the required version is installed so that it is not downloaded again.
+- Put temporary files into `TMPDIR`: this directory on the persistent volume is cleared before every start.
+- Processes the script leaves in the background exit together with the `bootstrap` container.
+- The script output is visible to everyone who can view the workspace. Do not print tokens and passwords.
+
+The following script installs Go from the official archive once for each version:
+
+```bash
+#!/bin/bash
+set -euo pipefail
+version=1.27.4
+sha256=7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840
+target="$HOME/.local/go-$version"
+if [ ! -x "$target/bin/go" ]; then
+  archive="$(mktemp)"
+  curl -fsSL -o "$archive" "https://go.dev/dl/go$version.linux-amd64.tar.gz"
+  echo "$sha256  $archive" | sha256sum -c -
+  rm -rf "$target.tmp"
+  mkdir -p "$target.tmp"
+  tar -xzf "$archive" -C "$target.tmp" --strip-components=1
+  mv "$target.tmp" "$target"
+  rm -f "$archive"
+fi
+mkdir -p "$HOME/.local/bin"
+ln -sfn "$target/bin/go" "$target/bin/gofmt" "$HOME/.local/bin/"
+```
+
+A non-zero exit code or a timeout stops the start: the pod stays in the `Init:Error` state, and the reason is shown in the `bootstrap` container log on the **Diagnostics** tab. The create or start operation keeps waiting for the pod until its own timeout; to stop waiting, [abort it](#aborting-an-operation). The output of the last run is also saved to `$DDP_STATE_DIR/.ddp/repository-start.log`, and the exit code to `$DDP_STATE_DIR/.ddp/repository-start.status`.
+
+The script is read from the working copy on the volume: from the current branch, including uncommitted changes. The portal does not fetch changes from the remote repository, so a fix pushed to the repository does not reach a workspace that does not start because of the script. Before a restart, test the changed script in the terminal from the repository root:
+
+```shell
+mkdir -p "$DDP_STATE_DIR/tmp" && TMPDIR="$DDP_STATE_DIR/tmp" bash "$DDP_REPOSITORY_START_SCRIPT"
+```
+
+If the workspace no longer starts because of the script, recreate it or ask the administrator to turn off the script in the template.
 
 ## Diagnostics
 
-On the workspace page, click **Details** and find the latest failed operation. Use the appropriate tab:
+On the workspace page, click **Details** and find the last failed operation. Use the matching tab:
 
 | Tab | What to check |
 | --- | --- |
-| **Operations** | OpenTofu output during creation, startup, update, or deletion |
-| **Diagnostics** | StatefulSet, pod, container, and persistent volume status; Kubernetes events; current and previous container logs |
+| **Operations** | OpenTofu output during creation, start, update or deletion |
+| **Diagnostics** | State of the agent channel, StatefulSet, pod, containers and persistent volumes, Kubernetes events, current and previous container logs |
 
-Check task execution errors in the agent chat.
+Look for task execution errors in the agent chat.
 
-Common symptoms and actions:
+Common causes and actions:
 
 | Symptom | Action |
 | --- | --- |
-| Cannot clone the repository | Check the Git URL and token for the account used by the template |
-| The pod cannot pull an image | Send the diagnostics error message to the administrator |
-| A persistent volume is not ready | Send the storage connection error from diagnostics to the administrator |
-| The `bootstrap` container fails | Read its log. Check the repository and credentials; report template errors to the administrator |
-| The IDE does not open while the pod is running | Click **Open IDE** again. If the error persists, send the address and browser message to the administrator |
-| The running workspace limit is reached | Stop an unused workspace or ask the administrator to change the limit |
+| The repository cannot be cloned | Check the URL and the Git token of the account the template uses |
+| The pod cannot pull an image | Send the error message from the diagnostics to the administrator |
+| A persistent volume is not ready | Send the storage connection error message to the administrator |
+| The `bootstrap` container fails | Read its log. Check the repository and the credentials; report template errors to the administrator |
+| The `bootstrap` log shows an error of the repository start script | Fix the script as described in [Project tools](#project-tools) |
+| The **Unavailable** status, and **Agent channel** shows **Not connected** | Send the message from the diagnostics to the administrator: the workspace gate does not connect to the portal |
+| An operation takes too long | [Abort the operation](#aborting-an-operation) and check its output and the diagnostics |
+| The IDE does not open while the pod is running | Click **Open IDE** again. If the error persists, send the address and the browser message to the administrator |
+| The limit of running workspaces is reached | Stop a workspace you do not need or ask the administrator to change the limit |
 
-After resolving the cause, click **Retry operation**.
+After you fix the cause, click **Retry operation**.
 
 ## Deleting a workspace
 
-Before deletion, push any needed changes to Git or copy files from the IDE. On the workspace page, open **More** → **Delete** and confirm.
+Before you delete a workspace, push the changes you need to Git or copy the files from the IDE. On the workspace page, open **More** → **Delete** and confirm.
 
-Deletion removes the workspace's Kubernetes objects and persistent data. Stop the workspace for a break; delete it to release its resources permanently.
+Deletion destroys the workspace objects in Kubernetes and the persistent data. Stop a workspace for a break in work; delete it to free the resources for good.
+
+A workspace can be deleted while another operation runs. The portal aborts that operation and starts the deletion after it finishes. Until then, the workspace page shows **The workspace will be deleted once the operation stops**.
+
+If the objects in Kubernetes cannot be deleted, for example because the target cluster is no longer available, an administrator can select **More** → **Mark as deleted**. The workspace gets the **Deleted** status without deleting the objects in Kubernetes, and the running operation is broken off. Delete the remaining objects in the cluster manually. This action requires the global permission to delete workspaces and access to the administration page.

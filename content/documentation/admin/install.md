@@ -350,3 +350,9 @@ To pull the images from a private container registry:
        additionalImagePullSecrets:
          - custom-registry-secret
    ```
+
+## Adding the license key
+
+The license key is not set in the module parameters. After installation, sign in to the DDP web interface as the super administrator, add the key under "Administration" → "License", and select the catalog resources used to count services.
+
+Without a key, DDP works without restrictions and shows administrators the "The DDP license is inactive." warning.

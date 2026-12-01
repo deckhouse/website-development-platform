@@ -60,8 +60,8 @@ Run parameters:
 
 ## Home page placement
 
-The widget is displayed on the **Pipelines** tab of a microservice card on the home page if it is selected in the `microservice_repository_widget` slot of the mapping rules.
-In this case, set the **Project ID** field to `{{ .context.repository.id }}`: the microservice card passes the project ID of its repository to the widget.
+To show the repository pipelines on the microservice page on the **Home** page, add the widget with the **Resource** scope to a tab dashboard of the microservice resource.
+In the **Project ID** field, specify the entity parameter that holds the project ID, for example, `{{ .entity.properties.vcs_repository_id }}`: the widget shows the data of the repository of the microservice whose page is open.
 
 ## Authentication
 

@@ -1,6 +1,6 @@
 ---
 title: Overview
-description: Widget purpose, scope, credentials, and configuration principles
+description: Widget purpose, scopes, and configuration principles
 weight: 10
 ---
 
@@ -11,7 +11,9 @@ Widgets can be added to dashboards. Dashboards can be linked to:
 - static pages: **Catalog**, **Self-service**, **AI**, **Administration**, **RBPO**;
 - entity cards.
 
-A widget is also displayed on the **Home** page in a widget slot of a microservice card.
+Dashboards selected in the **Additional dashboard tabs** field of the microservice resource are also displayed as tabs on the microservice page on the **Home** page.
+
+On screens narrower than 900 pixels, dashboard widgets in view mode are arranged in a single column. The saved widget layout does not change.
 
 ## Configuration
 
@@ -21,13 +23,15 @@ Widget configurations support [Go template](https://pkg.go.dev/text/template) sy
 
 * `{{ .entity.name }}` — substitutes the value of the entity's `name` parameter.
 * `{{ .credentials.token }}` — substitutes credentials named `token`.
-* `{{ .context.repository.id }}` — substitutes a value from the home page context. The context is passed only to widgets in home page slots.
+* `{{ .entity.properties.vcs_repository_id }}` — substitutes the value of the entity's `vcs_repository_id` parameter.
 
-You can set a scope for each widget:
+The **Scope** field sets the scope of each widget:
 
-* `Global` — the widget cannot retrieve entity parameters using Go templates.
-* `Resource` — the widget can retrieve entity parameters using Go templates. Widgets with the `Resource` scope can only be attached to entity pages.
+* **Global**: Entity parameters are not available in the widget configuration templates.
+* **Resource**: Entity parameters are available in the widget configuration templates. Such widgets can only be attached to entity pages.
 
 In the widget configuration, you can specify the account whose credentials the widget uses to interact with infrastructure systems and select the credentials type.
 
-If no account is specified, the widget uses the credentials of the current user.
+If no account is specified, the widget uses the credentials of the user currently working with the portal.
+
+A widget retrieves data only through the external services linked to it in the configuration. If a widget has several external services, the switch on the widget card lists only these services. A data request through an unlinked external service fails with the error "The external service is not linked to this widget. Choose one of the services of the widget".
