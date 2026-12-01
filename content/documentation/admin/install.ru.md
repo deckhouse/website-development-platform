@@ -64,7 +64,7 @@ metadata:
   name: development-platform
 spec:
   enabled: true
-  version: 2
+  version: 1
   settings:
     rbac:
       superAdminEmail: admin@deckhouse.io # Email пользователя с полным доступом к конфигурации платформы. Можно изменить в любой момент.
@@ -77,6 +77,14 @@ spec:
     clickhouse:
       mode: managed
 ```
+
+В Deckhouse версий ниже 1.79 в первом ModuleConfig модуля укажите `version: 1`, как в примерах на этой странице.
+Пока модуль не загружен, Deckhouse принимает только версию 1 схемы настроек и отклоняет `version: 2` с ошибкой `spec.version=2 is unsupported`.
+Deckhouse сам преобразует настройки к текущей версии схемы.
+При `version: 1` пропущенный параметр `clickhouse.mode` без ошибки получает значение `external`, поэтому задайте все три параметра `*.mode` явно.
+
+После установки модуля в статусе ModuleConfig появляется сообщение `Update available, latest spec.settings schema version is 2`.
+Укажите в ModuleConfig `version: 2` — настройки при этом не меняются.
 
 Адрес веб-интерфейса формируется из параметра кластера `publicDomainTemplate` и параметра модуля `domain.prefix`, по умолчанию `ddp`.
 Например, при `publicDomainTemplate: "%s.example.com"` веб-интерфейс открывается по адресу `https://ddp.example.com`.
@@ -130,7 +138,7 @@ metadata:
   name: development-platform
 spec:
   enabled: true
-  version: 2
+  version: 1
   settings:
     rbac:
       superAdminEmail: admin@deckhouse.io
@@ -176,7 +184,7 @@ metadata:
   name: development-platform
 spec:
   enabled: true
-  version: 2
+  version: 1
   settings:
     rbac:
       superAdminEmail: admin@deckhouse.io
@@ -210,7 +218,7 @@ metadata:
   name: development-platform
 spec:
   enabled: true
-  version: 2
+  version: 1
   settings:
     rbac:
       superAdminEmail: admin@deckhouse.io
@@ -254,7 +262,7 @@ metadata:
   name: development-platform
 spec:
   enabled: true
-  version: 2
+  version: 1
   settings:
     rbac:
       superAdminEmail: admin@deckhouse.io
@@ -293,7 +301,7 @@ metadata:
   name: development-platform
 spec:
   enabled: true
-  version: 2
+  version: 1
   settings:
     rbac:
       superAdminEmail: admin@deckhouse.io # Email пользователя с полным доступом к конфигурации платформы. Можно изменить в любой момент.
@@ -324,7 +332,7 @@ spec:
      name: development-platform
    spec:
      enabled: true
-     version: 2
+     version: 1
      settings:
        rbac:
          superAdminEmail: admin@deckhouse.io

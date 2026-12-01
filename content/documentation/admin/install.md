@@ -64,7 +64,7 @@ metadata:
   name: development-platform
 spec:
   enabled: true
-  version: 2
+  version: 1
   settings:
     rbac:
       superAdminEmail: admin@deckhouse.io # Email of the user with full access to the platform configuration. Can be changed at any time.
@@ -77,6 +77,14 @@ spec:
     clickhouse:
       mode: managed
 ```
+
+In Deckhouse versions earlier than 1.79, set `version: 1` in the first ModuleConfig of the module, as in the examples on this page.
+Until the module is downloaded, Deckhouse accepts only settings schema version 1 and rejects `version: 2` with the `spec.version=2 is unsupported` error.
+Deckhouse converts the settings to the current schema version.
+With `version: 1`, an omitted `clickhouse.mode` parameter gets the `external` value without an error, so set all three `*.mode` parameters explicitly.
+
+After the module is installed, the ModuleConfig status shows the `Update available, latest spec.settings schema version is 2` message.
+Set `version: 2` in the ModuleConfig: the settings do not change.
 
 The web interface address is built from the `publicDomainTemplate` cluster parameter and the `domain.prefix` module parameter, `ddp` by default.
 For example, with `publicDomainTemplate: "%s.example.com"` the web interface opens at `https://ddp.example.com`.
@@ -130,7 +138,7 @@ metadata:
   name: development-platform
 spec:
   enabled: true
-  version: 2
+  version: 1
   settings:
     rbac:
       superAdminEmail: admin@deckhouse.io
@@ -176,7 +184,7 @@ metadata:
   name: development-platform
 spec:
   enabled: true
-  version: 2
+  version: 1
   settings:
     rbac:
       superAdminEmail: admin@deckhouse.io
@@ -210,7 +218,7 @@ metadata:
   name: development-platform
 spec:
   enabled: true
-  version: 2
+  version: 1
   settings:
     rbac:
       superAdminEmail: admin@deckhouse.io
@@ -254,7 +262,7 @@ metadata:
   name: development-platform
 spec:
   enabled: true
-  version: 2
+  version: 1
   settings:
     rbac:
       superAdminEmail: admin@deckhouse.io
@@ -293,7 +301,7 @@ metadata:
   name: development-platform
 spec:
   enabled: true
-  version: 2
+  version: 1
   settings:
     rbac:
       superAdminEmail: admin@deckhouse.io # Email of the user with full access to the platform configuration. Can be changed at any time.
@@ -324,7 +332,7 @@ To pull the images from a private container registry:
      name: development-platform
    spec:
      enabled: true
-     version: 2
+     version: 1
      settings:
        rbac:
          superAdminEmail: admin@deckhouse.io
