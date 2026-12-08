@@ -11,7 +11,7 @@ weight: 10
 Для первого запуска подготовьте инфраструктуру и доступы:
 
 1. Создайте [внешний сервис](../external-services/) Kubernetes и заполните реквизиты доступа к целевому кластеру. Подготовьте целевой неймспейс.
-1. Предоставьте реквизитам права на объекты шаблона. Штатный шаблон создаёт StatefulSet, Service, Ingress, PersistentVolumeClaim, ConfigMap и Secret. Диагностика также читает поды, их логи и события; запуск и остановка изменяют число реплик StatefulSet. Право `pods/portforward` не требуется.
+1. Предоставьте реквизитам права на объекты шаблона в целевом неймспейсе, как описано в разделе [«Права реквизитов Kubernetes»](#права-реквизитов-kubernetes).
 1. Подготовьте в целевом кластере узлы с архитектурой amd64: образы рабочего пространства собраны только для неё.
 1. Подготовьте класс хранения для постоянного тома. Штатный шаблон использует `ReadWriteOnce`; класс можно выбрать [в файлах шаблона](network-storage/#хранение-данных).
 1. Подготовьте отдельный домен IDE и приложений, wildcard-запись DNS и TLS. Используйте домен, отдельный от родительского домена Deckhouse Development Portal и Dex, для которого браузер допускает cookie. Адреса должны быть доступны из браузера пользователя. Порядок настройки — в разделе [«Публикация IDE»](network-storage/#публикация-ide).
@@ -22,6 +22,72 @@ weight: 10
 Для запуска рабочего пространства в sandbox на Kata Containers или gVisor [настройте RuntimeClass в шаблоне](sandbox/).
 
 При установке модулем `development-platform` Jobs операций OpenTofu выполняются в неймспейсе модуля. Под, том и Ingress рабочего пространства создаются в кластере и неймспейсе, выбранных в шаблоне. Эти места могут различаться.
+
+### Права реквизитов Kubernetes
+
+С реквизитами Kubernetes шаблона OpenTofu создаёт, меняет и удаляет объекты рабочего пространства. С ними же портал запускает и останавливает рабочее пространство и читает под, логи и события для диагностики. Право `pods/portforward` не требуется.
+
+Стартовому шаблону нужны права в целевом неймспейсе:
+
+| API-группа | Ресурсы | Глаголы | Зачем |
+| --- | --- | --- | --- |
+| `""` | `configmaps`, `persistentvolumeclaims`, `secrets`, `services` | `get`, `create`, `patch`, `delete` | Объекты шаблона |
+| `""` | `pods`, `pods/log` | `get` | Состояние пода и логи контейнеров |
+| `""` | `events` | `list` | События на вкладке «Диагностика» |
+| `apps` | `statefulsets` | `get`, `create`, `patch`, `delete` | StatefulSet рабочего пространства |
+| `apps` | `statefulsets/scale` | `patch` | Запуск и остановка |
+| `networking.k8s.io` | `ingresses` | `get`, `create`, `update`, `delete` | Ingress IDE и приложений |
+
+Готовая Role и RoleBinding для стартового шаблона:
+
+```yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ddp-workspaces
+  namespace: <NAMESPACE>
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps", "persistentvolumeclaims", "secrets", "services"]
+    verbs: ["get", "create", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["pods", "pods/log"]
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["list"]
+  - apiGroups: ["apps"]
+    resources: ["statefulsets"]
+    verbs: ["get", "create", "patch", "delete"]
+  - apiGroups: ["apps"]
+    resources: ["statefulsets/scale"]
+    verbs: ["patch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["get", "create", "update", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ddp-workspaces
+  namespace: <NAMESPACE>
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: ddp-workspaces
+subjects:
+  - kind: ServiceAccount
+    name: <SERVICE_ACCOUNT>
+    namespace: <SERVICE_ACCOUNT_NAMESPACE>
+```
+
+Где:
+
+- `<NAMESPACE>` — целевой неймспейс рабочих пространств;
+- `<SERVICE_ACCOUNT>` — ServiceAccount, токен которого сохранён в реквизитах Kubernetes;
+- `<SERVICE_ACCOUNT_NAMESPACE>` — неймспейс этого ServiceAccount.
+
+Если шаблон изменён, набор прав может отличаться. Точный список прав и недостающие права показывает блок «Права учётной записи Kubernetes» шаблона рабочего пространства. Недостающие права для шаблона AI PDLC показывает и блок «Установка» на странице [«Настройка цикла»](../ai-pdlc/cycle/#готовность-установки).
 
 ## Канал агента
 

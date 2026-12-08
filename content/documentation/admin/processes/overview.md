@@ -122,7 +122,7 @@ If the limit of running workspaces is reached, the step waits until a slot is fr
 
 The workspace lifetime equals the step timeout rounded up to whole hours. The step timeout in the **New for the step** mode is no more than 720 hours: a process with a greater value is not saved.
 
-The workspace is deleted within a minute after the agent turn ends, the process run completes or is deleted, or the workspace lifetime expires. The step chat stays with the initiator: it shows what the agent did in the step. Each time the step is passed again, for example, on a new loop iteration, a new workspace is created.
+The workspace is deleted within a minute after the agent turn ends, the process run completes or is deleted, or the workspace lifetime expires. The portal retries a failed deletion itself, up to five attempts including the first one, with pauses of 1, 5, 15, and 60 minutes; after the fifth failure, the workspace keeps the **Failed** status until an administrator acts, see [Retries of portal operations](../../user/workspaces/#retries-of-portal-operations). The step chat stays with the initiator: it shows what the agent did in the step. Each time the step is passed again, for example, on a new loop iteration, a new workspace is created.
 
 ###### Agent result
 

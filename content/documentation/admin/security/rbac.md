@@ -300,9 +300,9 @@ Creating a change also requires `read:entities`, `create:workspaces`, `use:works
 The "Cycle settings" page and the AI PDLC policy are controlled by global permissions:
 
 - `read:pdlc-policy` — view cycle settings, slot bindings, and policy rules.
-- `edit:pdlc-policy` — change cycle settings, the AI PDLC account, slot bindings, and policy rules.
+- `edit:pdlc-policy` — change cycle settings, the AI PDLC control account, slot executors, slot bindings, and policy rules.
 
-Opening the page also requires `view:ai-page`. Rolling back a release requires `control:processes` on the application. The permissions of the AI PDLC account and other participants are described in the "Access" section of the AI PDLC setup guide.
+Opening the page also requires `view:ai-page`. Rolling back a release requires `control:processes` on the application. The permissions of the AI PDLC control account, slot executors, and other participants are described in the "Access" section of the AI PDLC setup guide.
 
 #### MCP collections
 
@@ -462,7 +462,7 @@ If a team owns an object and `ownerIsAdmin` is enabled, all team members receive
 
 ## Default role
 
-The portal allows one global role to be set as the default. Its permissions apply to all authenticated users. Configure the default role under "Administration" → "RBAC" by using the switch in the "Roles" table.
+The portal allows one global role to be set as the default. Its permissions apply to all authenticated users. Configure the default role under "Administration" → "Access" → "RBAC" by using the switch in the "Roles" table on the "Global" tab.
 
 Only a global role can be set as the default.
 
@@ -478,42 +478,39 @@ Teams and team membership are synchronized from the external authentication syst
 
 ### Creating a role
 
-1. Go to "Administration" → "RBAC".
-1. Select the "Roles" tab.
+1. Go to "Administration" → "Access" → "RBAC".
+1. Select the tab for the scope of the role:
+    - "Global" — global permissions.
+    - "Resources" — resource-level permissions.
+    - "Entities" — entity-level permissions.
+    - "Actions" — action-level permissions.
+    - Other object types.
 1. Click "Create role".
 1. Complete the form:
-    - Name — unique role name.
-    - Description — role purpose.
-    - Object type — select the scope of the role:
-       - `Global` — global permissions.
-       - `Resources` — resource-level permissions.
-       - `Entities` — entity-level permissions.
-       - `Actions` — action-level permissions.
-       - Other object types.
-    - Permissions — select the required permissions.
+    - "Name" — role name.
+    - "Description" — role purpose.
+    - "Permissions" — select the required permissions.
 1. Click "Save".
 
 ### Assigning a role to users
 
-1. Go to "Administration" → "RBAC".
-1. Select the "Role bindings" tab.
+1. Open the "Role bindings" table:
+    - For a global role, go to "Administration" → "Access" → "RBAC" and select the "Global" tab.
+    - For a role on an object, select "Edit role bindings" in the object menu.
 1. Click "Create role binding".
 1. Complete the form:
-    - Name — role binding name.
-    - Description — role binding purpose.
-    - Role — select the role.
-    - Object — select a specific object if the role is not global.
-    - Users — add the users to whom the role is assigned.
-    - Teams — add the teams to which the role is assigned.
+    - "Name" — role binding name.
+    - "Description" — role binding purpose.
+    - "Role" — select the role.
 1. Click "Save".
+1. In the role binding row, click the button for adding users or the button for adding teams, select who the role is assigned to, and click "Save".
 
 ### Configuring the default role
 
-1. Go to "Administration" → "RBAC".
-1. Select the "Roles" tab.
-1. Find the global role to set as the default.
-1. Enable the "Default role" switch.
-1. Confirm the action.
+1. Go to "Administration" → "Access" → "RBAC".
+1. Select the "Global" tab.
+1. In the "Roles" table, find the role to set as the default.
+1. Enable the switch in the "Default role" column.
 
 {{< alert level="info" >}}
 Only a global role can be the default.
@@ -521,9 +518,9 @@ Only a global role can be the default.
 
 ### Editing roles
 
-1. Go to "Administration" → "RBAC".
-1. Select the "Roles" tab.
-1. Find the required role and click "Edit".
+1. Go to "Administration" → "Access" → "RBAC".
+1. Select the tab for the scope of the role.
+1. In the row of the required role, click the edit button.
 1. Make the required changes:
     - Change the name or description.
     - Add or remove permissions.
@@ -531,24 +528,23 @@ Only a global role can be the default.
 
 ### Editing role bindings
 
-1. Go to "Administration" → "RBAC".
-1. Select the "Role bindings" tab.
-1. Find the required role binding and click "Edit".
-1. Make the required changes:
-    - Change the name or description.
-    - Add or remove users.
-    - Add or remove teams.
-1. Click "Save".
+1. Open the "Role bindings" table as when [assigning a role](#assigning-a-role-to-users).
+1. In the row of the required role binding, click one of the buttons:
+    - The edit button to change the name, description, or role.
+    - The button for adding users to add or remove users.
+    - The button for adding teams to add or remove teams.
+1. Make the changes and click "Save".
 
 ### Deleting roles and bindings
 
-1. Go to the corresponding section.
-1. Find the required role or binding.
-1. Click "Delete".
-1. Confirm the deletion.
+1. Open the table with the required role or binding:
+    - For a role, go to "Administration" → "Access" → "RBAC" and select the tab for the scope of the role.
+    - For a binding, open the "Role bindings" table as when [assigning a role](#assigning-a-role-to-users).
+1. In the row of the role or binding, click the delete button.
+1. Enter the name of the role or binding and click "Delete".
 
 {{< alert level="info" >}}
-Deleting a role also deletes all associated role bindings.
+A role that has bindings cannot be deleted: delete its bindings first.
 {{< /alert >}}
 
 ### Viewing permissions for a user or team
@@ -652,13 +648,12 @@ The preset is intended for engineers who configure the portal.
 
 #### Using presets
 
-1. Go to "Administration" → "RBAC".
-1. Select the "Roles" tab.
+1. Go to "Administration" → "Access" → "RBAC".
+1. Select the tab for the scope of the role.
 1. Click "Create role".
-1. Select an object type.
-1. Under "Presets", click the required preset.
+1. Under "Presets", click the required preset: it replaces the selected permissions.
 1. Configure the role:
-    - Change the name and description if necessary.
+    - Specify the name and, if necessary, the description.
     - Add or remove permissions.
 1. Click "Save".
 

@@ -105,7 +105,7 @@ The confirmation mode defines whether the agent performs actions automatically o
 
 To stop a workspace, click **Stop** and confirm. The IDE and the current task are interrupted; the files and the state on the persistent volume are kept.
 
-**Lifetime** is set from 1 to 720 hours. When it expires, the portal stops the workspace automatically. Stopped workspaces do not count towards the limit of running workspaces; their persistent volumes keep using storage.
+**Lifetime** is set from 1 to 720 hours. When it expires, the portal stops the workspace automatically and [retries a failed stop itself](#retries-of-portal-operations). Stopped workspaces do not count towards the limit of running workspaces; their persistent volumes keep using storage.
 
 To continue, click **Start**. At start, the standard template keeps the existing Git working copy and does not clone the repository again. Get the changes from the remote repository with regular Git commands.
 
@@ -221,4 +221,23 @@ Deletion destroys the workspace objects in Kubernetes and the persistent data. S
 
 A workspace can be deleted while another operation runs. The portal aborts that operation and starts the deletion after it finishes. Until then, the workspace page shows **The workspace will be deleted once the operation stops**.
 
+A deletion that the portal requested itself, for example the deletion of the workspace of a process step after the step ends, is [retried by the portal](#retries-of-portal-operations) if it fails.
+
 If the objects in Kubernetes cannot be deleted, for example because the target cluster is no longer available, an administrator can select **More** → **Mark as deleted**. The workspace gets the **Deleted** status without deleting the objects in Kubernetes, and the running operation is broken off. Delete the remaining objects in the cluster manually. This action requires the global permission to delete workspaces and access to the administration page.
+
+## Retries of portal operations
+
+The portal retries a failed deletion or stop itself if the portal, not a user, requested it. For example, it stops a workspace when its lifetime expires and deletes the workspace of a process step after the step ends. A user retries a failed operation of their own with **More** → **Retry operation**.
+
+Attempts are counted in series. A series is the failed operations of one kind that the portal requested one after another; any other operation of the workspace starts a new series. A series has at most five attempts including the first operation: the next one starts no earlier than 1, 5, 15, and 60 minutes after the previous failed attempt ends. Each attempt is a separate operation on the **Operations** tab: the list shows **system** for it, and the operation details show **requested by the system**.
+
+The portal does not retry an operation if, after the failure, a user started, updated, or deleted the workspace, aborted the operation or retried it, or an administrator marked the workspace as deleted.
+
+A line at the failed operation shows the state of the retry:
+
+- **The system will retry the deletion no earlier than HH:MM, attempt N of M** or **The system will retry the stop no earlier than HH:MM, attempt N of M**: the local time, the number of the next attempt, and the attempt limit of the series.
+- **The system no longer retries the deletion** or **The system no longer retries the stop**: the attempts of the series are used up.
+
+The line is shown under the error message on the workspace page and at the selected operation on the **Operations** tab of the **Details** panel. The workspace window opened in **AI** → **Workspaces** and from an AI assistant chat shows it too. The workspace list and the cards on the home page do not show it. While a retry is pending, an open page refreshes itself and shows the new attempt without a reload.
+
+After the fifth failed attempt, the workspace keeps the **Failed** status, and no notification is sent. An administrator finds it in the workspace list, fixes the cause, and clicks **Retry operation**. An administrator can [mark as deleted](#deleting-a-workspace) a workspace that failed to be deleted.

@@ -124,19 +124,23 @@ For a template provider with a list of available models, a model selection field
 
 Conversations are organized into chats. On the left, there is the chat list grouped by the **Today**, **Yesterday**, and **Earlier** dates, and the **New chat** button.
 
+The list first shows the 20 latest chats, and the total number of chats is displayed above it, for example **Chats: 120**. The **Show more** button at the bottom of the list loads the next 20, and the list keeps its scroll position. Chats are ordered by the time of their last change, newest first. A renamed chat takes its place in this order at once, and so does a chat opened by a link, for example from the workspace list, even if it is not loaded yet. In both cases, the list scrolls to the chat. To select a chat with the keyboard, move to it with Tab and press Enter or Space.
+
+A user without chats sees an empty list: the first question creates a chat. If the list fails to load, it shows the error reason and the **Retry** button.
+
 Chats have the following settings:
 
-1. Each user can have up to 50 chats. When the limit is reached, the **New chat** button is unavailable and an explanation is displayed. To create a new chat, delete an unneeded one from the **Chat actions** menu. The same limit applies when you open a new workspace chat.
+1. The number of chats of a user is not limited, and chats are not deleted automatically, including the chats that process steps create.
 1. Before the first message, a chat has a default name. After the first question, the name is generated from the question text; you can change it with **Rename**.
 1. Deleting a chat together with its message history is irreversible.
 
 To delete several chats at once:
 
 1. Click **Select** above the chat list.
-1. Select the chats with checkboxes or select **Select all**.
+1. Select the chats or the **Select loaded** checkbox. The checkbox selects the loaded chats: to select the others, load them first with **Show more**. When all chats are loaded, the checkbox is named **Select all**.
 1. Click **Delete selected (N)** at the bottom of the list and confirm the deletion.
 
-The chats are deleted by the same rules as a single chat. A workspace chat where the agent is answering or has queued questions is skipped. The notification shows the number of deleted chats and the skipped chats with the reason. The **Cancel** button exits the selection mode without deleting anything.
+The chats are deleted by the same rules as a single chat. A workspace chat where the agent is answering or has queued questions is skipped. The notification shows the number of deleted chats and the skipped chats with the reason. If an error interrupts the deletion, the notification also shows the number of chats that were not deleted and the reason. These chats stay selected: delete them again. The **Cancel** button exits the selection mode without deleting anything.
 
 While the agent works on an answer, the waiting line under the question shows **Thinking…**. If the agent reports what it is doing, the line shows its latest progress message. This message is not part of the answer and is not saved in the history.
 

@@ -200,7 +200,7 @@ description: Справочник по наборам маппинга глав�
 | `deployment_memory_request` | «Запрос памяти развёртывания» | Memory request | `memory_request` |
 | `deployment_cpu_limit` | «Лимит CPU развёртывания» | CPU limit | `cpu_limit` |
 | `deployment_memory_limit` | «Лимит памяти развёртывания» | Memory limit | `memory_limit` |
-| `deployment_image_tag` | «Тег образа развёртывания» | Версия образа | `image_tag` |
+| `deployment_image_tag` | «Тег образа развёртывания» | Версия образа. Набор «Kubernetes: deployments, ingresses и namespaces» читает тег у первого контейнера развёртывания правилом `{{ imageTag (index .spec.template.spec.containers 0).image }}`. Чтобы читать тег другого контейнера, измените правило в настройках синхронизации источника данных «Kubernetes deployments» | `image_tag` |
 | `ingress_host` | «Хост ingress» | Хост Ingress на схеме и адрес микросервиса | `host` |
 | `ingress_routes` | «Маршруты ingress» | Маршруты: список объектов с полями `path` и `microservice` (идентификатор микросервиса) | `routes` |
 | `vcs_namespace_id` | «Идентификатор пространства в системе контроля версий» | ID группы, в которой создаётся репозиторий | `id` |
