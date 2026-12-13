@@ -34,7 +34,7 @@ If there are no templates or the create button is unavailable, contact the porta
 
 ## Workspace page
 
-Click **Open** on the card to open the workspace page. The agent chat is in the center. The buttons in the header open the IDE and the apps, start and stop the workspace and, while an operation runs, abort it. The **More** menu contains **Update version**, **Retry operation** after a failed operation and **Delete**. An administrator also has [**Mark as deleted**](#deleting-a-workspace).
+Click **Open** on the card to open the workspace page. The agent chat is in the center. The buttons in the header open the IDE and the apps, start and stop the workspace and, while an operation runs, abort it. The **More** menu contains **Update version**, **Retry operation** after a failed operation and [**Delete**](#deleting-a-workspace).
 
 **Details** opens a side panel with the **Operations**, **Diagnostics** and **Apps and ports** tabs. Use them to check how the template was applied, the pod state and the app publications. The chat stays on the page while the panel is open.
 
@@ -119,7 +119,7 @@ To abort an operation:
 1. Confirm the action.
 1. Wait for the operation to finish. While it stops, **Aborting…** is shown instead of the status.
 
-An operation in the queue or waiting for the pod is aborted within a few seconds. If OpenTofu is running, the portal stops its Job, and OpenTofu saves its state before it exits; aborting can take about two minutes. If OpenTofu finishes before it is stopped, its result is applied.
+An operation in the queue is aborted at once, an operation waiting for the pod within a few seconds. If OpenTofu is running, the portal stops its Job, and OpenTofu saves its state before it exits; aborting can take about two minutes. If OpenTofu finishes before it is stopped, its result is applied.
 
 The aborted operation gets the **Aborted** status and the **Aborted by** mark with the user name, and the workspace gets the **Failed** status. The Kubernetes objects already created are kept. Then select **More** → **Retry operation** or [delete the workspace](#deleting-a-workspace).
 
@@ -193,9 +193,27 @@ On the workspace page, click **Details** and find the last failed operation. Use
 | Tab | What to check |
 | --- | --- |
 | **Operations** | OpenTofu output during creation, start, update or deletion |
-| **Diagnostics** | State of the agent channel, StatefulSet, pod, containers and persistent volumes, Kubernetes events, current and previous container logs |
+| **Diagnostics** | State of the operation processor and the agent channel, StatefulSet, pod, containers and persistent volumes, Kubernetes events, current and previous container logs |
 
 Look for task execution errors in the agent chat.
+
+### Operation in the queue
+
+Workspace operations are run by the operation processor, the mechanism of the DDP backend that works off their queue. While an operation waits in the queue, it shows **Queued since <time>**. If the processor cannot take the operation, the operation shows the reason instead:
+
+| Message | Action |
+| --- | --- |
+| **Workspaces are not configured on the backend: nobody will run the operation. Abort it** | Abort the operation and contact the DDP administrator |
+| **The operation processor has made no pass over the queue since <time>. Contact a DDP administrator** | Send the time from the message to the administrator |
+| **The operation processor has failed to work off the queue since <time>. Contact a DDP administrator** | Send the time from the message to the administrator. The administrator sees the error text of the processor on the **Diagnostics** tab |
+| **The operation processor has not reached the queue since <time>…** | Send the time from the message to the administrator: polling the running operations takes the whole pass of the processor |
+| **Another backend instance works off the queue but has not taken the operation since <time>. Contact a DDP administrator** | Send the time from the message to the administrator |
+
+A one-off error of the processor disappears with the next successful pass over the queue, in a few seconds.
+
+The **Operation processor** block on the **Diagnostics** tab shows the state of the processor and the time and outcome of its last pass. A DDP administrator also sees the error text in it and the workspaces whose operations the processor did not manage to poll.
+
+If workspaces are not configured on the backend, start, stop, update, deletion with the resources and retry of an operation are refused with the error **Workspaces are not configured on the backend. Contact the DDP administrator**.
 
 Common causes and actions:
 
@@ -215,15 +233,23 @@ After you fix the cause, click **Retry operation**.
 
 ## Deleting a workspace
 
-Before you delete a workspace, push the changes you need to Git or copy the files from the IDE. On the workspace page, open **More** → **Delete** and confirm.
+Before you delete a workspace, push the changes you need to Git or copy the files from the IDE.
 
-Deletion destroys the workspace objects in Kubernetes and the persistent data. Stop a workspace for a break in work; delete it to free the resources for good.
+To delete a workspace:
 
-A workspace can be deleted while another operation runs. The portal aborts that operation and starts the deletion after it finishes. Until then, the workspace page shows **The workspace will be deleted once the operation stops**.
+1. On the workspace page, open **More** → **Delete**. The **Delete** action is also in the row menu of the workspace list and in the workspace window.
+1. In the **Delete the workspace "<name>"** window, choose how to delete it:
+   - **Delete with the resources in the cluster** removes the workspace objects in Kubernetes and the persistent data. This option is selected by default.
+   - **Delete from DDP only**: the workspace gets the **Deleted** status, and its objects stay in Kubernetes; remove them in the cluster manually. Choose this option when the cluster is unreachable or the deletion does not go through.
+1. Click **Delete**.
+
+**Delete from DDP only** is available to a DDP administrator: it requires the global permission to delete workspaces and access to the administration page. Other users see the option disabled with the caption **Available to a DDP administrator**. If workspaces are not configured on the backend, **Delete with the resources in the cluster** is disabled, and **Delete from DDP only** is selected.
+
+Stop a workspace for a break in work; delete it to free the resources for good.
+
+A workspace can be deleted while another operation runs. The deletion window names the operation that will be aborted. The portal aborts that operation and starts the deletion after it finishes. Until then, the workspace page shows **The workspace will be deleted once the operation stops**. An operation in the queue is aborted at once, and the deletion waits in the queue. If the operation processor does not take operations from the queue, the deletion window warns: **The deletion with the resources will wait in the queue**, and names the [reason of the wait](#operation-in-the-queue). Deletion from DDP only breaks off the running operation without waiting.
 
 A deletion that the portal requested itself, for example the deletion of the workspace of a process step after the step ends, is [retried by the portal](#retries-of-portal-operations) if it fails.
-
-If the objects in Kubernetes cannot be deleted, for example because the target cluster is no longer available, an administrator can select **More** → **Mark as deleted**. The workspace gets the **Deleted** status without deleting the objects in Kubernetes, and the running operation is broken off. Delete the remaining objects in the cluster manually. This action requires the global permission to delete workspaces and access to the administration page.
 
 ## Retries of portal operations
 
@@ -231,7 +257,7 @@ The portal retries a failed deletion or stop itself if the portal, not a user, r
 
 Attempts are counted in series. A series is the failed operations of one kind that the portal requested one after another; any other operation of the workspace starts a new series. A series has at most five attempts including the first operation: the next one starts no earlier than 1, 5, 15, and 60 minutes after the previous failed attempt ends. Each attempt is a separate operation on the **Operations** tab: the list shows **system** for it, and the operation details show **requested by the system**.
 
-The portal does not retry an operation if, after the failure, a user started, updated, or deleted the workspace, aborted the operation or retried it, or an administrator marked the workspace as deleted.
+The portal does not retry an operation if, after the failure, a user started, updated, or deleted the workspace, aborted the operation or retried it, or an administrator deleted the workspace from DDP only.
 
 A line at the failed operation shows the state of the retry:
 
@@ -240,4 +266,4 @@ A line at the failed operation shows the state of the retry:
 
 The line is shown under the error message on the workspace page and at the selected operation on the **Operations** tab of the **Details** panel. The workspace window opened in **AI** → **Workspaces** and from an AI assistant chat shows it too. The workspace list and the cards on the home page do not show it. While a retry is pending, an open page refreshes itself and shows the new attempt without a reload.
 
-After the fifth failed attempt, the workspace keeps the **Failed** status, and no notification is sent. An administrator finds it in the workspace list, fixes the cause, and clicks **Retry operation**. An administrator can [mark as deleted](#deleting-a-workspace) a workspace that failed to be deleted.
+After the fifth failed attempt, the workspace keeps the **Failed** status, and no notification is sent. An administrator finds it in the workspace list, fixes the cause, and clicks **Retry operation**. An administrator can [delete from DDP only](#deleting-a-workspace) a workspace that failed to be deleted.

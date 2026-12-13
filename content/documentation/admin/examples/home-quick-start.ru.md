@@ -53,6 +53,33 @@ description: Пошаговая настройка главной DDP на но�
 
 Каждый пользователь, который запускает процессы с главной, заполняет свои учётные данные.
 
+Внешние сервисы, созданные мастером, используют системную учётную запись — пользователя, который применил наборы. Источники данных GitLab и Kubernetes синхронизируются с его учётными данными, поэтому этот пользователь заполняет их первым. Его токену Kubernetes нужны права `get`, `list` и `watch` во всём кластере: иначе окружения и развёртывания не появятся в каталоге. Пример ClusterRole для наборов мастера:
+
+```yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ddp-catalog-reader
+rules:
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["get", "list", "watch"]
+  # Только для наборов managed-сервисов Deckhouse.
+  - apiGroups: ["managed-services.deckhouse.io"]
+    resources: ["postgres", "valkeys", "kafkas"]
+    verbs: ["get", "list", "watch"]
+```
+
+Привяжите роль к ServiceAccount через ClusterRoleBinding. Как создать ServiceAccount и получить его токен, описано в разделе [«Права реквизитов Kubernetes»](../workspaces/overview/#права-реквизитов-kubernetes). Другого пользователя можно выбрать в поле «Системная учётная запись» [внешнего сервиса](../external-services/).
+
+Если API-сервер Kubernetes использует сертификат собственного центра сертификации, добавьте этот центр в [доверенные сертификаты](../trusted-certificates/) до первой синхронизации.
+
 ## Окружения из кластера
 
 Источники данных Kubernetes загружают в каталог только неймспейсы, Deployment и Ingress с лейблом `ddp.deckhouse.io/environment`. Неймспейсы, созданные кнопкой «Новое окружение» на главной, получают лейбл автоматически. Deployment и Ingress связываются с микросервисом по лейблу `ddp.deckhouse.io/microservice`, а с системой — по лейблу `ddp.deckhouse.io/system`; значение лейбла — идентификатор микросервиса или системы. Эти лейблы ставит чарт шаблона микросервиса — подробнее в разделе [«Наборы данных мастера»](../home/setup/#наборы-данных-мастера).

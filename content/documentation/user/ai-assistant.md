@@ -40,7 +40,13 @@ After a successful check, the **Provider "‹name›" is connected** message app
 
 The **Connect** button is inactive for a template that you have no right to use; the button tooltip is **No right to use the template**. If there are no templates to connect, the reason is displayed instead of the cards: the administrator has not prepared templates, you have no access to them, or all available templates are already connected.
 
-The provider URL, method, and headers are taken from its template. If the template defines a model list, switch the model in the provider row in **My connections**. To change the name, model, and token, use **More actions** → **Edit**; to keep the current token, leave the **Token** field empty.
+The provider URL, method, headers, and model context windows are taken from its template. To change the name, model, and token, use **More actions** → **Edit**; to keep the current token, leave the **Token** field empty.
+
+### Default model
+
+The model of a provider is your default model: chats and workspaces without a chosen model start with it. If the template defines a model list, switch the default model in the provider row in **My connections**, in the **Default model** field. Changing the default model does not affect chats and workspaces with a chosen model or agent runs already in progress.
+
+The model of a single chat is chosen in the chat itself: in the [AI assistant](#selecting-an-agent-and-a-provider) and in the chat of a workspace.
 
 ### Own provider
 
@@ -61,6 +67,7 @@ A custom provider configuration consists of the following fields:
 | --- | --- | --- |
 | **Name** | Yes | Provider name. The provider is selected by this name in the chat and in the **AI agent** process element |
 | **Model** | Yes | Model name, for example, `gpt-4o` |
+| **Context window, tokens** | No | How many tokens the model holds. The workspace agent uses it to decide when to compact the history. Empty means the default value shown in the field |
 | **URL** | Yes | Provider API URL, for example, `https://api.openai.com/v1/chat/completions` |
 | **Method** | Yes | HTTP method of the request. For agents, use `POST` |
 | **Headers** | No | HTTP headers of the request. The token is inserted in place of `{{ .token }}` |
@@ -118,7 +125,7 @@ In the **Agent** field at the top of the window, select the agent that answers q
 If the selected agent is disabled, deleted, or not available to the user, the **unavailable** label is displayed next to it.
 
 The **Provider** field is displayed if the portal supplies the model to the agent: for the platform agent and for external agents that are allowed to proxy models through the portal.
-For a template provider with a list of available models, a model selection field is displayed next to it.
+For a template provider with a list of available models, a model selection field is displayed next to it. The chosen provider and model are remembered in the chat and apply to it only: the default model of the provider does not change. When you switch the provider, the chat returns to the default model of the new provider. An agent run works on the model chosen when it starts.
 
 ### Chats
 

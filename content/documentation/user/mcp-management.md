@@ -106,8 +106,8 @@ To prepare a fixed set of catalog reading tools:
 
 1. Open **AI** → **MCP** → **MCP collections** and click **Create collection**.
 1. Fill in the name, identifier, description, owner, and team.
-1. Turn on the collection with the **Enable** toggle.
-1. In the collection contents, click **Add to the collection** and select the individual tools `get_resources` and `get_resource_entities`.
+1. Check that **Enabled** is selected in the **Enable** field.
+1. On the **Tools** tab, in the **Add to the collection** field, find and select the individual tools `get_resources` and `get_resource_entities`.
 1. Click **Save**.
 1. In the collection menu, select **Edit role bindings** and assign users or teams a role with `use:mcp-collection`, for example, from the "MCP collection user" preset.
 

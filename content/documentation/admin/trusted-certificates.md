@@ -1,7 +1,7 @@
 ---
 title: Trusted certificates
 menuTitle: Trusted certificates
-description: Add certificates for secure HTTPS connections from Deckhouse Development Portal to external services.
+description: Add certificates for secure HTTPS connections of Deckhouse Development Portal, its workspace operations, and workspaces to external services.
 weight: 73
 ---
 
@@ -24,6 +24,8 @@ Specify the following parameters when adding a trusted certificate:
 | "Name" | Certificate name displayed in the interface, for example "Corporate CA" |
 | "Certificate (PEM)" | Certificate content in PEM format. Required when creating the certificate |
 
+One record holds one certificate. A record with several PEM blocks is not saved, and the "Add one certificate per entry" error is shown. Add a CA chain as separate records.
+
 Specify the certificate in PEM format:
 
 ```text
@@ -39,18 +41,33 @@ When editing a certificate, the "Certificate (PEM)" field is hidden. For securit
 
 ## Usage
 
-Uploaded trusted certificates are automatically added to the root certificate pool used by DDP Backend for outgoing HTTPS requests. This pool is used for:
+The DDP trust set is the certificates of the "Trusted certificates" section and of the `extraCA` module parameter, that is, everything DDP trusts beyond the system CAs. The certificates from `extraCA` are not shown in the section but work the same way.
 
-- requests to external services from actions, widgets, data sources, and status checks;
-- requests to infrastructure system APIs such as GitLab, Kubernetes, Vault, and Prometheus.
+The trust set is used:
 
-If an external service uses a certificate issued by your own or a corporate CA, add the corresponding root or intermediate certificate under "Trusted certificates". The portal then trusts the connection without disabling SSL verification.
+- in all outgoing HTTPS connections of the DDP backend and workers: to external services (actions, widgets, data sources, status checks), to infrastructure system APIs such as GitLab, Kubernetes, Vault, and Prometheus, to MCP servers and MCP HTTP tools, to external A2A agents, to custom AI providers, to S3, and in AI PDLC;
+- in workspace operations: OpenTofu trusts the set when it accesses the state storage in DDP, the Kubernetes API of the target cluster, and provider registries;
+- in workspaces themselves, if the workspace template uses the set. See [Workspaces](#workspaces).
+
+If an external service uses a certificate issued by your own or a corporate CA, add the corresponding root or intermediate certificate under "Trusted certificates". The portal then trusts the connection without disabling SSL verification. If the certificate of DDP itself is issued by your CA, add this CA to the set as for any other service.
 
 {{< alert level="info" >}}
-Instead of disabling SSL verification for an external service with the "Disable SSL verification" option, add the required certificates as trusted. This preserves authentication and connection security.
+Instead of disabling SSL verification for an external service with the "Disable SSL verification" option, add the required certificates as trusted. This preserves authentication and connection security. Disable verification only for a certificate that cannot be verified at all, for example one issued for another name or expired.
 {{< /alert >}}
 
-Changes to the trusted certificate list, including additions, updates, and deletions, apply to new outgoing connections without restarting DDP.
+Changes to the trusted certificate list, including additions, updates, and deletions, apply to new outgoing connections of DDP without a restart. A change of `extraCA` restarts the backend and workers.
+
+If the certificate of a service fails verification, DDP names the reason, for example "GitLab certificate failed verification. Add the certificate of its certificate authority to Trusted certificates or turn off SSL verification for the external service". AI PDLC, MCP tool calls, and workspace operations with the Kubernetes API of the workspace cluster show such reasons.
+
+## Workspaces
+
+A workspace gets the trust set in the `ddp_trusted_ca_bundle` template variable: the certificates in PEM format, or an empty string if the set is empty. The starter workspace template delivers the set to every container of the pod and sets the `SSL_CERT_FILE`, `CURL_CA_BUNDLE`, `GIT_SSL_CAINFO`, `NODE_EXTRA_CA_CERTS`, and `REQUESTS_CA_BUNDLE` environment variables for the agent, IDE, terminal, and `bootstrap` containers. So `git`, `curl`, `go`, `npm`, and `pip` in the workspace trust internal servers and mirrors. Java and other runtimes with a certificate store of their own do not read these variables: set them up in the [repository start script](../../user/workspaces/#project-tools), for example import the certificates from the `$DDP_TRUSTED_CA_FILE` file with `keytool`.
+
+The "Disable SSL verification" flag of the GitLab external service of the workspace is passed in the `ddp_repository_insecure_skip_verify` template variable. The starter template disables verification only for the repository address: in `git` and in the GitLab API calls that DDP skills make. Connections to DDP, mirrors, and other addresses are always verified.
+
+A template created from an earlier starter template does not use these variables. If the trust set is not empty, the card of such a template shows the warning "The workspaces of this template do not trust the certificates from the “Trusted certificates” section and the extraCA parameter…". If SSL verification is disabled for the GitLab service of the template, and the template does not use `ddp_repository_insecure_skip_verify`, the warning "SSL verification is disabled for the GitLab service, but it stays enabled in the workspaces of this template…" is shown. The warnings do not block publication. To use the variables in your own template, create a new manual template and copy the trust set settings from its `main.tf`: the `trusted_ca` key of the Secret mounted at `/run/ddp`, the `local.ca_bundle_file` and `local.trust_environment` locals, the `SSL_CERT_FILE` variable of the `gate` container, and the `DDP_REPOSITORY_INSECURE_SKIP_VERIFY` variable.
+
+A running workspace gets a changed set after the **Update** operation: stop it, [update it](../../user/workspaces/#updating-the-template), and start it. New workspaces and operations get the current set at once.
 
 ## Access permissions
 
