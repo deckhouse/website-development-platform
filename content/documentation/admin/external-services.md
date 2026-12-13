@@ -25,6 +25,10 @@ An external service has the following parameters:
 | "Disable SSL verification" | Disables verification of the external service's SSL certificate, for example when using self-signed certificates. Instead, add the required certificates to [trusted certificates](../trusted-certificates/) |
 | "System Account" | Account used for scheduled jobs such as data source synchronization and status checks |
 
+A header value can refer to the credentials of a user with a placeholder with `.credentials.<identifier>`, for example `{{ .credentials.gitlab_token }}`. When you save the service, DDP checks the headers: the header template must parse, and every reference must point to credentials from the "Credentials" list of this service. Otherwise the service is not saved, and the form shows the reason, for example "The header «…» refers to the credentials «…» the external service does not declare: fix the reference or add these credentials below".
+
+The "Disable SSL verification" flag applies to all connections of the portal to the service. For the GitLab service selected in a workspace template, the flag also applies inside the workspace, but only to the repository address: connections to the portal and to other addresses are always verified. How to use the flag in a template is described in [Trusted certificates](../trusted-certificates/#workspaces).
+
 ## Using external services
 
 External services can be connected to the following DDP (portal) objects:

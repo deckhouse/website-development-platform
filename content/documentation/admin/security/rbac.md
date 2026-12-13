@@ -117,7 +117,8 @@ AI agents and skills:
 
 - `use:ai-agents` — use available agents in the chat, widget, and process.
 - `read:ai-agents`, `edit:ai-agents` — view and manage agent connections and agent sources.
-- `read:ai-agent-runs`, `cancel:ai-agent-runs` — view and stop your own runs.
+- `read:ai-agent-runs`, `cancel:ai-agent-runs` — view and stop the agent runs of all users. A user views and stops their own runs without these permissions.
+- `read:mcp-tool-calls` — view the MCP tool calls of all users. A user sees their own calls without this permission.
 - `read:ai-provider-templates`, `edit:ai-provider-templates`, `use:ai-provider-templates` — view, manage, and use AI provider templates.
 - `read:agent-skills`, `edit:agent-skills` — view and manage skills.
 - `read:agent-skill-sources`, `edit:agent-skill-sources` — view and manage skill sources.
@@ -343,7 +344,7 @@ The following permissions can be granted on an individual object:
 | Template | `read:workspace-template`, `edit:workspace-template`, `use:workspace-template`, `edit:role-bindings` |
 | Template source | `read:workspace-template-source`, `edit:workspace-template-source`, `edit:role-bindings` |
 
-`update:workspace` allows starting and updating the workspace and opening the IDE, `cancel:workspace` allows stopping it and aborting an operation, and `delete:workspace` allows deleting it, including during another operation. "Mark as deleted" requires the global `delete:workspaces` and `view:admin-page` permissions. Retrying an operation also checks the permission for that operation type. Creating a workspace always requires the global `create:workspaces` permission and the right to use the selected template.
+`update:workspace` allows starting and updating the workspace and opening the IDE, `cancel:workspace` allows stopping it and aborting an operation, and `delete:workspace` allows deleting it, including during another operation. Deleting a workspace from DDP only, without deleting its objects in Kubernetes, requires the global `delete:workspaces` and `view:admin-page` permissions. Retrying an operation also checks the permission for that operation type. Creating a workspace always requires the global `create:workspaces` permission and the right to use the selected template.
 
 Your own workspaces are available on the home page without `view:ai-page`. This permission is required to open the "AI" section with its settings and the shared workspace table.
 
@@ -609,7 +610,7 @@ The portal provides role presets for common access scenarios.
   - `update:team-variables`.
 - Purpose: developers who need to view information and run actions but do not need to create, edit, or delete objects. Developers see only entities to which role bindings at the resource or entity level grant them access.
 
-The "Developer" preset also includes `view:ai-page`, `use:ai-agents`, viewing agents, AI provider templates, and MCP, viewing and stopping your own runs, reading the MCP call log, `create:workspaces`, `read:workspace-templates`, and `use:workspace-templates`. Access to your own workspaces is granted through ownership when `owner-is-admin` is enabled; global permissions to manage all workspaces are not included in the preset. MCP tools and the use of AI providers from templates are granted separately.
+The "Developer" preset also includes `view:ai-page`, `use:ai-agents`, viewing agents, AI provider templates, and MCP, `create:workspaces`, `read:workspace-templates`, and `use:workspace-templates`. Access to your own workspaces is granted through ownership when `owner-is-admin` is enabled, and a user sees their own agent runs and MCP tool calls without permissions. Global permissions for the workspaces, agent runs, and MCP calls of all users are not included in the preset. MCP tools and the use of AI providers from templates are granted separately.
 
 ##### "Platform engineer" preset
 
@@ -618,7 +619,7 @@ The "Developer" preset also includes `view:ai-page`, `use:ai-agents`, viewing ag
   - Catalog: all permissions for resources, resource relations, and entities, including `update:resources-order`.
   - "Self-service" page: `view:self-service-page` and all permissions for actions, automations, dashboards, data sources, webhooks, workflows, processes, and widgets, including `run:actions`, `sync:datasources`, `control:processes`, `run:widget-actions`, `create:page-dashboards`, and `delete:page-dashboards`.
   - `update:team-variables`.
-  - "AI" page: the permissions of "Developer"; managing agents, agent sources, and AI provider templates; using AI provider templates and MCP collections; reading and editing MCP, skills, and skill sources; overall AI statistics; viewing, starting, stopping, updating, and deleting workspaces.
+  - "AI" page: the permissions of "Developer"; managing agents, agent sources, and AI provider templates; using AI provider templates and MCP collections; reading and editing MCP, skills, and skill sources; overall AI statistics; viewing, starting, stopping, updating, and deleting workspaces; viewing and stopping the agent runs and viewing the MCP calls of all users.
 
 Creating and editing workspace templates and managing template sources and installation limits are granted separately. Existing roles are not updated when the preset changes: check their actual permissions.
 
