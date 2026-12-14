@@ -127,7 +127,7 @@ AI agents and skills:
 Workspaces:
 
 - `create:workspaces`, `read:workspaces` — create and view workspaces.
-- `update:workspaces` — start and update workspaces and open the IDE.
+- `update:workspaces` — start and update workspaces, reset their system and open the IDE.
 - `cancel:workspaces` — stop workspaces and abort operations.
 - `delete:workspaces` — delete workspaces, including during another operation.
 - `create:workspace-templates`, `read:workspace-templates`, `edit:workspace-templates`, `use:workspace-templates` — create, view, edit, and use templates.
@@ -344,7 +344,7 @@ The following permissions can be granted on an individual object:
 | Template | `read:workspace-template`, `edit:workspace-template`, `use:workspace-template`, `edit:role-bindings` |
 | Template source | `read:workspace-template-source`, `edit:workspace-template-source`, `edit:role-bindings` |
 
-`update:workspace` allows starting and updating the workspace and opening the IDE, `cancel:workspace` allows stopping it and aborting an operation, and `delete:workspace` allows deleting it, including during another operation. Deleting a workspace from DDP only, without deleting its objects in Kubernetes, requires the global `delete:workspaces` and `view:admin-page` permissions. Retrying an operation also checks the permission for that operation type. Creating a workspace always requires the global `create:workspaces` permission and the right to use the selected template.
+`update:workspace` allows starting and updating the workspace, resetting its system and opening the IDE, `cancel:workspace` allows stopping it and aborting an operation, and `delete:workspace` allows deleting it, including during another operation. Deleting a workspace from DDP only, without deleting its objects in Kubernetes, requires the global `delete:workspaces` and `view:admin-page` permissions. Retrying an operation also checks the permission for that operation type. Creating a workspace always requires the global `create:workspaces` permission and the right to use the selected template.
 
 Your own workspaces are available on the home page without `view:ai-page`. This permission is required to open the "AI" section with its settings and the shared workspace table.
 
