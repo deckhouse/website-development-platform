@@ -12,7 +12,7 @@ description: Замена процесса слота «Ревью» цикла 
 
 Для выполнения инструкции подготовьте:
 
-- AI PDLC, настроенный по примеру [«Первый выпуск через AI PDLC»](ai-pdlc-quick-start/) или по разделу [«Установка»](../ai-pdlc/install/);
+- AI PDLC, настроенный по странице [«Первый выпуск через AI PDLC»](../../getting-started/first-release/) или по разделу [«Установка»](../ai-pdlc/install/);
 - пользователя с разрешениями `view:ai-page`, `read:pdlc-policy`, `edit:pdlc-policy`, `read:processes` и `create:processes`.
 
 ## Контракт слота
