@@ -224,6 +224,7 @@ Common AI assistant errors:
 | --- | --- |
 | "No AI provider is configured for your account. Connect one in Home → AI Providers." | The user has no AI provider. Connect a provider as described in [Connecting an AI provider](#connecting-an-ai-provider) |
 | "Select an AI provider" | The selected agent requires a provider. Select a provider in the **Provider** field |
+| "Model "…" is not available in provider "…". Choose another model" | The selected model is no longer available in the provider. Choose another model for the chat |
 | "You do not have permission to run this AI agent" | Select another available agent or contact the portal administrator |
 | "The LLM provider rejected the API key. Check the provider token in Home → AI Providers." | The provider did not accept the token. Check the provider token and headers |
 | "The LLM provider rate limit was exceeded. Try again later." | The provider limited the number of requests |

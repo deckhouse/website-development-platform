@@ -1,6 +1,6 @@
 ---
 title: Workspaces
-description: Creating a workspace with an IDE and an AI agent, working with a repository, the project start script, stopping, aborting operations, updating and diagnostics.
+description: Creating a workspace with an IDE and an AI agent, working with a repository, system packages and the system reset, the project start script, stopping, aborting operations, updating and diagnostics.
 weight: 55
 ---
 
@@ -34,7 +34,7 @@ If there are no templates or the create button is unavailable, contact the porta
 
 ## Workspace page
 
-Click **Open** on the card to open the workspace page. The agent chat is in the center. The buttons in the header open the IDE and the apps, start and stop the workspace and, while an operation runs, abort it. The **More** menu contains **Update version**, **Retry operation** after a failed operation and [**Delete**](#deleting-a-workspace).
+Click **Open** on the card to open the workspace page. The agent chat is in the center. The buttons in the header open the IDE and the apps, start and stop the workspace and, while an operation runs, abort it. The **More** menu contains **Update version**, [**Reset system…**](#system-reset), **Retry operation** after a failed operation and [**Delete**](#deleting-a-workspace).
 
 **Details** opens a side panel with the **Operations**, **Diagnostics** and **Apps and ports** tabs. Use them to check how the template was applied, the pod state and the app publications. The chat stays on the page while the panel is open.
 
@@ -111,7 +111,7 @@ To continue, click **Start**. At start, the standard template keeps the existing
 
 ## Aborting an operation
 
-An operation that creates, starts, stops, updates or deletes a workspace can be aborted if it takes too long or was started by mistake. For example, creation waits for a pod that does not start because of a script error.
+An operation that creates, starts, stops, updates, resets the system of or deletes a workspace can be aborted if it takes too long or was started by mistake. For example, creation waits for a pod that does not start because of a script error.
 
 To abort an operation:
 
@@ -137,22 +137,68 @@ To apply a new version:
 1. Confirm the update and check its result on the **Operations** tab. Switching to another version is available without changing the parameter values.
 1. After a successful update, start the workspace.
 
-The update also applies the agent, IDE and gate images of the current portal version. A start after a stop does not change the images.
+The update also applies the workspace and gate images of the current portal version. A start after a stop does not change the images. The update does not change the [system packages](#system-packages) on the volume.
 
 The data on persistent volumes is kept. A template change that deletes or replaces an existing persistent volume is rejected. Files managed by the template can be overwritten at the next start. Before the update, save the changes you need in Git.
+
+## System packages
+
+Ubuntu packages are installed with `sudo apt-get install` in the terminal, in the IDE or by the agent. Before the first install, run `sudo apt-get update`: the package lists are empty after the workspace is created and after a [system reset](#system-reset). For example:
+
+```shell
+sudo apt-get update
+sudo apt-get install -y postgresql-client
+```
+
+The `apt-get install` command without `sudo` fails.
+
+The system directories `/usr`, `/etc`, `/var`, `/opt` and `/root` are stored on the persistent volume of the workspace. An installed package stays after a stop and a start and is available to the agent, the terminal and the IDE.
+
+The administrator turns on root privileges in the workspace in the template. Without them, `sudo` runs the command through fakeroot: `apt-get` and `dpkg` work, while services that switch to another user, ports below 1024 and programs that need real root do not.
+
+An update of the portal or of the [template](#updating-the-template) does not change the packages on the volume. To update them, run `sudo apt-get upgrade` or reset the system.
+
+## System reset
+
+A reset creates the system directories of the workspace again from the image. Installed packages and changes to system files are lost. The repository code, including uncommitted changes, and the home directory stay. Install the packages the project always needs in the [repository start script](#project-tools): it also runs after a reset.
+
+To reset the system:
+
+1. On the workspace page, open **More** → **Reset system…**. The action is also available in the row menu of the workspace list and in the workspace window.
+1. In the **System reset** window, click **Reset system**.
+1. Wait for the operation to finish on the **Operations** tab. While it runs, the workspace has the **System reset** status.
+
+A stopped workspace stays stopped, and the system is created again at the next start. A running workspace restarts at once, and the current agent task is interrupted. The reset of a running workspace finishes when the workspace is ready again.
+
+The reset is available for a created workspace without a running operation and requires the same permission as an update. If the template version of the workspace does not support the reset, the portal responds with "The template version of this workspace does not support a system reset. Update the workspace to a template version with the system on the volume".
+
+If the reset fails or is aborted, the system is reset at the next update of the workspace. To reset it now, select **More** → **Retry operation**.
+
+If the administrator turns root on or off in the template, the workspace does not start until its system is reset. The **Diagnostics** tab shows the reason and the **Reset system…** button.
 
 ## Project tools
 
 A template can run a start script from the repository at every pod start. In the starter template, it is `.ddp/workspace/start.sh`; the administrator sets the path in the template, and in the workspace it is available in the `DDP_REPOSITORY_START_SCRIPT` environment variable. The script installs the tools the project needs, such as a compiler or a linter. If the repository has no such file, the workspace starts without it.
 
-The script runs in the `bootstrap` container before the agent, the terminal and the IDE start, from the root of the working copy, without root privileges. Its run time is limited by `DDP_REPOSITORY_START_TIMEOUT` in seconds, 300 in the starter template. When you write the script, take the following conditions into account:
+The script runs in the `bootstrap` container before the agent, the terminal and the IDE start, from the root of the working copy, as the user of the workspace. Its run time is limited by `DDP_REPOSITORY_START_TIMEOUT` in seconds, 300 in the starter template. When you write the script, take the following conditions into account:
 
-- System packages cannot be installed. Install tools into `$HOME/.local` and create links to their commands in `$HOME/.local/bin`: this directory is the first in `PATH` of the agent, the terminal and the IDE.
+- Install system packages with `sudo apt-get install` as described in [System packages](#system-packages). Install other tools into `$HOME/.local` and create links to their commands in `$HOME/.local/bin`: this directory is the first in `PATH` of the agent, the terminal and the IDE.
 - Variables exported by the script are not passed to other containers.
 - The script runs at every start. Check whether the required version is installed so that it is not downloaded again.
 - Put temporary files into `TMPDIR`: this directory on the persistent volume is cleared before every start.
 - Processes the script leaves in the background exit together with the `bootstrap` container.
 - The script output is visible to everyone who can view the workspace. Do not print tokens and passwords.
+
+The following script installs a system package if it is not installed yet:
+
+```bash
+#!/bin/bash
+set -euo pipefail
+if ! command -v psql >/dev/null; then
+  sudo apt-get update
+  sudo apt-get install -y postgresql-client
+fi
+```
 
 The following script installs Go from the official archive once for each version:
 
@@ -192,7 +238,7 @@ On the workspace page, click **Details** and find the last failed operation. Use
 
 | Tab | What to check |
 | --- | --- |
-| **Operations** | OpenTofu output during creation, start, update or deletion |
+| **Operations** | OpenTofu output during creation, start, update, system reset or deletion |
 | **Diagnostics** | State of the operation processor and the agent channel, StatefulSet, pod, containers and persistent volumes, Kubernetes events, current and previous container logs |
 
 Look for task execution errors in the agent chat.
@@ -224,6 +270,9 @@ Common causes and actions:
 | A persistent volume is not ready | Send the storage connection error message to the administrator |
 | The `bootstrap` container fails | Read its log. Check the repository and the credentials; report template errors to the administrator |
 | The `bootstrap` log shows an error of the repository start script | Fix the script as described in [Project tools](#project-tools) |
+| "Root was turned on or off in the template, and the workspace system was created in the previous mode…" | [Reset the system](#system-reset) with the **Reset system…** button next to the message |
+| "The template now sets a different user, and this workspace was created for the previous one, so it cannot run with the new one…" | Stop the workspace and update it to a template version with the previous user, or create a new workspace. A system reset does not change the user |
+| "A directory of the previous system, created with root, is left on the volume…" | The workspace works. To free space on the volume, save the changes to the repository and create the workspace anew |
 | The **Unavailable** status, and **Agent channel** shows **Not connected** | Send the message from the diagnostics to the administrator: the workspace gate does not connect to the portal |
 | An operation takes too long | [Abort the operation](#aborting-an-operation) and check its output and the diagnostics |
 | The IDE does not open while the pod is running | Click **Open IDE** again. If the error persists, send the address and the browser message to the administrator |

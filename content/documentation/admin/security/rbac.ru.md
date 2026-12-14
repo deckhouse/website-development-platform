@@ -127,7 +127,7 @@ AI-агенты и навыки:
 Рабочие пространства:
 
 - `create:workspaces`, `read:workspaces` — создание и просмотр рабочих пространств.
-- `update:workspaces` — запуск, обновление и открытие IDE.
+- `update:workspaces` — запуск, обновление, сброс системы и открытие IDE.
 - `cancel:workspaces` — остановка и прерывание операций.
 - `delete:workspaces` — удаление, в том числе во время другой операции.
 - `create:workspace-templates`, `read:workspace-templates`, `edit:workspace-templates`, `use:workspace-templates` — создание, просмотр, изменение и использование шаблонов.
@@ -344,7 +344,7 @@ AI-агенты и навыки:
 | Шаблон | `read:workspace-template`, `edit:workspace-template`, `use:workspace-template`, `edit:role-bindings` |
 | Источник шаблонов | `read:workspace-template-source`, `edit:workspace-template-source`, `edit:role-bindings` |
 
-`update:workspace` разрешает запуск, обновление и открытие IDE, `cancel:workspace` — остановку и прерывание операции, `delete:workspace` — удаление, в том числе во время другой операции. Удаление только из DDP, без удаления объектов в Kubernetes, требует глобальных `delete:workspaces` и `view:admin-page`. Повтор операции дополнительно проверяет право на её вид. Создание рабочего пространства всегда требует глобального `create:workspaces` и права использования выбранного шаблона.
+`update:workspace` разрешает запуск, обновление, сброс системы и открытие IDE, `cancel:workspace` — остановку и прерывание операции, `delete:workspace` — удаление, в том числе во время другой операции. Удаление только из DDP, без удаления объектов в Kubernetes, требует глобальных `delete:workspaces` и `view:admin-page`. Повтор операции дополнительно проверяет право на её вид. Создание рабочего пространства всегда требует глобального `create:workspaces` и права использования выбранного шаблона.
 
 Свои рабочие пространства доступны на главной без `view:ai-page`. Это разрешение требуется для входа в раздел «AI» с его настройками и общей таблицей пространств.
 
