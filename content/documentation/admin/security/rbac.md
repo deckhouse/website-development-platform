@@ -472,7 +472,7 @@ Only a global role can be set as the default.
 Teams group users and allow roles to be assigned collectively. A user can belong to multiple teams, and their permissions are combined from all teams of which they are a member.
 
 {{< alert level="info" >}}
-Teams and team membership are synchronized from the external authentication system, Dex, each time a user signs in. You can also create, edit, and delete teams in the web interface under "Administration" → "Teams" with the `create:teams`, `update:teams`, and `delete:teams` permissions. Team membership changed manually is overwritten from Dex the next time the user signs in.
+Teams and team membership are synchronized from the external authentication system, Dex, each time a user signs in. You can also create, edit, and delete teams in the web interface under "Administration" → "Access" → "Teams" with the `create:teams`, `update:teams`, and `delete:teams` permissions. Team membership changed manually is overwritten from Dex the next time the user signs in.
 {{< /alert >}}
 
 ## Configuring roles and managing access
@@ -552,7 +552,7 @@ A role that has bindings cannot be deleted: delete its bindings first.
 
 #### For a user
 
-1. Go to "Administration" → "Users".
+1. Go to "Administration" → "Access" → "Users".
 1. In the target user's row, click "View user permissions".
 1. In the "User permissions" dialog, review:
     - "Global permissions" — the user's global permissions.
@@ -562,7 +562,7 @@ A role that has bindings cannot be deleted: delete its bindings first.
 
 #### For a team
 
-1. Go to "Administration" → "Teams".
+1. Go to "Administration" → "Access" → "Teams".
 1. In the target team's row, click "View team permissions".
 1. In the "Team permissions" dialog, review:
     - "Global permissions" — the team's global permissions.

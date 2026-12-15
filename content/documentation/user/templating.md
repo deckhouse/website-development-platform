@@ -56,6 +56,25 @@ Example in a template:
 {{ extractLastPart "ddp/demo-service" "/" }} // Output: "demo-service"
 ```
 
+### imageTag
+
+`imageTag` returns the tag from the container image reference `reference`. The registry port and the digest after `@` are not included in the result.
+
+Parameters:
+
+* `reference` — the container image reference.
+
+Returns:
+
+* A string with the image tag.
+* If the reference has no tag, an empty string is returned.
+
+Example in a template:
+
+```go-text-template
+{{ imageTag "registry.example.com:5000/demo-service:v1.2.0" }} // Output: "v1.2.0"
+```
+
 ### toJSON
 
 `toJSON` serializes the given value into a JSON string. Accepts any data type. If serialization is not possible, an error is returned.

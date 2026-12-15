@@ -159,7 +159,7 @@ Plan further disk expansion.
 ## DDP component resources
 
 The budget depends on the number of workers `N`: `2 + 2 × N` CPU and `4 + 4 × N` GB of memory.
-The fixed part covers the API, the web interface and the platform AI agent; the rest covers the workers.
+The fixed part covers the API, the web interface, the platform AI agent and the `utilities` component, which serves the `ddp-template` utility; the rest covers the workers.
 The 100–1000-user profiles add a margin of 2 CPU and 4 GB of memory to the result
 because the API runs in one replica and its load grows with the number of active users:
 
