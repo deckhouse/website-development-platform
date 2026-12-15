@@ -3,7 +3,7 @@ project: deckhouse-web-development-platform
 ---
 
 image: web-artifacts
-fromImage: ghcr.io/gohugoio/hugo:v0.166.0
+fromImage: ghcr.io/gohugoio/hugo:v0.172.3
 final: false
 shell:
   setup:
@@ -28,7 +28,7 @@ shell:
   - export DEBIAN_FRONTEND=noninteractive DEBCONF_NOWARNINGS=yes
   - apt-get update -qq
   - apt-get install -y -qq --no-install-recommends apt-utils
-  - apt-get install -y -qq --no-install-recommends weasyprint pandoc poppler-utils fonts-dejavu-core fonts-liberation ca-certificates curl gnupg git
+  - apt-get install -y -qq --no-install-recommends weasyprint pandoc poppler-utils fonts-dejavu-core fonts-liberation ca-certificates curl gnupg git unzip
   # Runtime libraries for Chrome Headless Shell when Mermaid CLI renders diagrams.
   - apt-get install -y -qq --no-install-recommends
     libasound2t64 libatk-bridge2.0-0t64 libatk1.0-0t64 libatspi2.0-0t64 libdbus-1-3
