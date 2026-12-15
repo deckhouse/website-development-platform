@@ -97,7 +97,7 @@ AI-агент получает задачу на естественном язы
 
 Пошаговые сценарии настройки AI-функциональности:
 
-- [подключение AI-провайдера через шаблон](../examples/ai-provider-template/);
+- [подключение AI-провайдера через шаблон](../../getting-started/ai/);
 - [MCP-коллекция для агента и MCP-клиента](../examples/ai-mcp-collection/);
 - [навык из GitLab для агента](../examples/ai-skill-from-gitlab/);
 - [внешние агенты из каталога](../examples/ai-agent-source/);
