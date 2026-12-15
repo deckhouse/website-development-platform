@@ -28,7 +28,7 @@ shell:
   - export DEBIAN_FRONTEND=noninteractive DEBCONF_NOWARNINGS=yes
   - apt-get update -qq
   - apt-get install -y -qq --no-install-recommends apt-utils
-  - apt-get install -y -qq --no-install-recommends weasyprint pandoc poppler-utils fonts-dejavu-core fonts-liberation ca-certificates curl gnupg git
+  - apt-get install -y -qq --no-install-recommends weasyprint pandoc poppler-utils fonts-dejavu-core fonts-liberation ca-certificates curl gnupg git unzip
   - curl -fsSL https://deb.nodesource.com/setup_24.x 2>/dev/null | bash - >/dev/null 2>&1
   - apt-get install -y -qq --no-install-recommends nodejs
   - mkdir -p /deps && cd /deps && npm init -y >/dev/null
