@@ -12,7 +12,7 @@ Impersonation is available only for browser sign-in through a Dex session. API t
 
 ## Starting and ending impersonation
 
-1. Go to "Administration" → "Users".
+1. Go to "Administration" → "Access" → "Users".
 1. In the target user's row, click "Sign in as this user".
 1. The portal switches the session to the selected user. A "Signed in as: …" banner at the bottom of the screen shows the time remaining before the session ends automatically.
 1. To end impersonation early, click "End session" in the banner.

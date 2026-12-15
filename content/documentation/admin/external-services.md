@@ -7,7 +7,7 @@ weight: 72
 
 External services configure authentication for external infrastructure systems such as GitLab, Kubernetes, and DefectDojo.
 
-Configure external services under "Administration" → "External services".
+Configure external services under "Administration" → "Integrations" → "External Services".
 
 ## Configuration
 

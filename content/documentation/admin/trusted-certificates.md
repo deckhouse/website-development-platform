@@ -10,10 +10,13 @@ Trusted certificates allow you to upload root and intermediate certificate autho
 This mechanism provides secure connections to services that use self-signed or corporate certificates without disabling SSL verification.
 
 {{< alert level="info" >}}
-Add certificates for Dex, PostgreSQL, and Redis to the `extraCA` module parameter in ModuleConfig `development-platform` (`spec.settings.extraCA`) or in the module settings in the Deckhouse Platform web interface. DDP connects to these internal services before enabling the trusted certificate mechanism.
+Certificates for the services the portal itself relies on are set in ModuleConfig `development-platform` or in the module settings in the Deckhouse Platform web interface:
+
+- the CA that issued the Dex certificate — in the `extraCA` parameter (`spec.settings.extraCA`): sign-in through Dex has to work before certificates are uploaded in the section;
+- the CA of external PostgreSQL, Redis, and ClickHouse — in the `tls.caCertificate` parameter of the `postgres`, `redis`, or `clickhouse` section with `tls.mode: Verify`. The "Trusted certificates" section and `extraCA` do not apply to these connections.
 {{< /alert >}}
 
-Configure trusted certificates under "Administration" → "Trusted certificates".
+Configure trusted certificates under "Administration" → "Integrations" → "Trusted certificates".
 
 ## Configuration
 

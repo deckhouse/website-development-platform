@@ -51,7 +51,7 @@ Logs are retained indefinitely and old entries are not deleted automatically. To
 
 ## Viewing logs
 
-Audit logs are available in the web interface under "Administration" → "Audit". You can filter logs by the following fields:
+Audit logs are available in the web interface under "Administration" → "System" → "Audit". You can filter logs by the following fields:
 
 - "Start of period" and "End of period" — date and time range.
 - "Email" — user email.

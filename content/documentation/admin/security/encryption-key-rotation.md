@@ -4,7 +4,7 @@ description: Safely re-encrypt stored credentials and replace the DDP Backend en
 weight: 35
 ---
 
-Deckhouse Development Portal (DDP) lets you securely replace the encryption key (`security.secretKey`) without losing credentials or other encrypted values. The operation runs from the web interface and re-encrypts all data stored with the current key.
+Deckhouse Development Portal (DDP) lets you securely replace the encryption key (`security.secretKey`) without losing credentials or other encrypted values. The operation runs from the web interface and re-encrypts the data listed in [Data that is re-encrypted](#data-that-is-re-encrypted). Workspaces must be deleted before the key changes.
 
 ## Reasons to rotate the key
 
@@ -33,10 +33,15 @@ The operation affects the following data categories:
 - "Template registry passwords" — passwords of template registry connections.
 - "DDP license" — the stored license key.
 
+{{< alert level="warning" >}}
+The OpenTofu state of workspaces is encrypted with the same key, but the operation does not re-encrypt it. After the key changes, starting, stopping, updating, and deleting previously created workspaces fails. Delete the workspaces before the rotation and create them again after it.
+{{< /alert >}}
+
 ## Procedure
 
 1. Back up the DDP PostgreSQL database. If re-encryption fails, you can restore the encrypted values from the backup.
-1. Go to "Administration" → "Credentials".
+1. Ask workspace owners to push their changes to the repositories, then delete the workspaces and wait for the delete operations to finish. The files of a workspace are deleted with it.
+1. Go to "Administration" → "Integrations" → "Credentials".
 1. Click "Rotate encryption key".
 1. In the "Old encryption key" field, enter the current key (the `security.secretKey` module parameter).
 1. In the "New encryption key" field, enter the new key. It must meet the same requirements as during initial setup:

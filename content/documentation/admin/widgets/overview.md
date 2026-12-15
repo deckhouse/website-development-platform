@@ -8,7 +8,7 @@ Widgets are cards that visualize data stored in Deckhouse Development Portal (DD
 
 Widgets can be added to dashboards. Dashboards can be linked to:
 
-- static pages: **Catalog**, **Self-service**, **AI**, **Administration**, **RBPO**;
+- static pages: **Catalog**, **Self-service**, **AI**, **Administration**;
 - entity cards.
 
 Dashboards selected in the **Additional dashboard tabs** field of the microservice resource are also displayed as tabs on the microservice page on the **Home** page.

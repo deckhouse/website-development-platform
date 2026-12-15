@@ -36,10 +36,10 @@ image_pull_secrets = ["workspace-registry"]
 
 ### Secrets для Jobs операций
 
-Jobs OpenTofu и поды рабочих пространств используют отдельные настройки скачивания образов. При установке модулем Jobs работают в `d8-development-platform`; дополнительные Secrets для них задаются в `spec.settings.imagePullSecrets` ModuleConfig:
+Jobs OpenTofu и поды рабочих пространств используют отдельные настройки скачивания образов. При установке модулем Jobs работают в `d8-development-platform`; дополнительные Secrets для них задаются в `spec.settings.additionalImagePullSecrets` ModuleConfig:
 
 ```yaml
-imagePullSecrets:
+additionalImagePullSecrets:
   - operations-registry
 ```
 
